@@ -245,8 +245,8 @@
 .app.concept .panel .columns > .side .ant-menu-root { border: 0 !important; }
 /* order header line runs edge to edge of the shipment content area (from the menu line to the panel edge) */
 .app.concept .do-head-concept > .do-head-line { width: auto; margin-inline: calc(var(--ds-space-md) * -1) !important; }
-/* order header: equal space above and below the title row (12px), content starts 20px under the line, as in the shipment */
-.app.concept .do-head-concept { margin-top: calc(var(--ds-space-sm) - var(--ds-space-md)); gap: var(--ds-space-sm) !important; margin-bottom: calc(var(--ds-space-md) - var(--ds-space-xs)); }
+/* order header: equal space above and below the title row (8px), content starts 20px under the line, as in the shipment */
+.app.concept .do-head-concept { margin-top: calc(var(--ds-space-xs) - var(--ds-space-md)); gap: var(--ds-space-xs) !important; margin-bottom: calc(var(--ds-space-md) - var(--ds-space-xs)); }
 /* menu expand arrow is pinned to the right with the same inset as the icon on the left (8px) */
 .app.concept :is(.global-menu, .side .ant-menu) .ant-menu-submenu-title { padding-inline-end: var(--ds-space-xs) !important; }
 /* table footer (More details) stays on the white card */
@@ -451,3 +451,56 @@
 /* Planning & Tracking: right column (Container journey, General information, Cutoffs, Free time) is 300px wide */
 @container plan (min-width: 788px) { .app.concept .planning-embedded .col-right { flex: 0 0 300px; min-width: 300px; max-width: 300px; } }
 .app.concept .planning-embedded .col-right .grid-2 { grid-template-columns: minmax(0, 1fr); } /* free time: Detention and Demurrage one under the other */
+/* list controls above the card (Contacts): search and filter on the left, buttons on the right */
+.app.concept .list-toolbar-outside { display: flex; align-items: center; }
+.app.concept .list-toolbar-outside > .list-controls-end { flex: 1; margin-left: 0; justify-content: flex-start; }
+.app.concept .list-toolbar-outside > .list-controls-end > .list-actions { margin-left: auto; }
+.app.concept .toolbar-left .toolbar-search { width: calc(var(--ds-control-height-lg) * 7); max-width: 100%; }
+/* My account menu: the card is the block, the menu inside has no second border; the open submenu is white, selected item uses Menu itemSelectedBg */
+.app.concept .panel-body .ant-card .ant-menu-root.ant-menu-inline { border: 0 !important; }
+.app.concept .panel-body .ant-card .ant-menu-sub.ant-menu-inline { background: var(--ant-color-bg-container) !important; }
+
+/* ---------- responsive: tablet and phone ----------
+   ≤991: the global menu leaves the page and opens from the burger in the top bar (drawer with the shipment menu too);
+   ≤767: tighter panel padding, search takes the free width of the top bar. */
+.app.concept { height: 100dvh; }
+@media (max-width: 991px) {
+  .app.concept { padding: var(--ds-space-xs); gap: 0; }
+  .app.concept .global-nav-shell { display: none; }
+  .app.concept .main { padding: 0; }
+  .app.concept .topbar { padding-right: var(--ds-space-xxs); justify-content: flex-start; gap: var(--ds-space-xs); }
+  .app.concept .topbar-actions { margin-left: auto; }
+  .app.concept .panel .columns { padding: 0 var(--ds-space); }
+  .app.concept .panel .columns > .content-wrap { padding: var(--ds-space) 0; }
+  .app.concept .do-head-concept > .do-head-line { margin-inline: calc(var(--ds-space) * -1) !important; }
+  .app.concept :is(.do-head-concept, .shipment-title-row) { margin-top: calc(var(--ds-space-xs) - var(--ds-space)); }
+}
+@media (max-width: 767px) {
+  .app.concept .topbar { gap: var(--ds-space-xs); }
+  .app.concept .topbar-search { flex: 1; min-width: 0; width: auto !important; }
+  .app.concept .topbar-actions { gap: var(--ds-space-sm) !important; }
+  .app.concept .panel-head { padding-inline: var(--ds-space); }
+  .app.concept .panel-body { padding: var(--ds-space-sm); }
+  .app.concept .panel .columns { padding: 0 var(--ds-space-sm); }
+  .app.concept .panel .columns > .content-wrap { padding: var(--ds-space-sm) 0; }
+  .app.concept .do-head-concept > .do-head-line { margin-inline: calc(var(--ds-space-sm) * -1) !important; }
+  .app.concept :is(.do-head-concept, .shipment-title-row) { margin-top: calc(var(--ds-space-xs) - var(--ds-space-sm)); }
+}
+
+/* shipment head on narrow screens: breadcrumbs on the first row, meta + actions on the second, meta wraps from the left */
+@media (max-width: 1100px) {
+  .app.concept .panel-shipment .panel-head { flex-wrap: wrap; row-gap: var(--ds-space-xs); padding-block: var(--ds-space-xs); }
+  .app.concept .panel-shipment .panel-head > :first-child { flex: none; white-space: nowrap; }
+  .app.concept .panel-shipment .panel-head > :last-child { flex: 1 1 100%; justify-content: space-between; align-items: flex-start; }
+  .app.concept .panel-shipment .panel-head .ph-meta { justify-content: flex-start; column-gap: var(--ds-space) !important; row-gap: var(--ds-space-xxs) !important; }
+  .app.concept .page.panel > .panel-head + .ant-divider { position: static; }
+}
+@media (max-width: 767px) {
+  /* segmented switches wider than the screen scroll sideways instead of overflowing */
+  .app.concept .panel-body .ant-segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .app.concept .panel-body .ant-segmented::-webkit-scrollbar { display: none; }
+  /* full-screen dispatch order editor: title row, actions on the next row */
+  .do-editor-bar .do-head-main { flex: 1; min-width: 0; }
+  .do-editor-bar h2 { white-space: nowrap; }
+  .do-editor-acts { flex: 1 1 100%; justify-content: flex-end; }
+}

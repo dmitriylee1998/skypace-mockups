@@ -1520,6 +1520,10 @@
   .dog-table .ant-table-tbody > tr > td, .dog-table .ant-table-thead > tr > th { padding-inline: var(--ds-space-sm); }
   /* Dispatches and Shipments lists share one row height (two text lines + cell padding) */
   .dog-table .ant-table-tbody > tr > td { height: calc(var(--ds-space-sm) * 3 + var(--ds-control-height)); }
+  /* long values never run into the next column: each line of a cell is cut with an ellipsis */
+  .dog-table .ant-table-tbody > tr > td { overflow: hidden; }
+  .dog-table .do-cell { min-width: 0; }
+  .dog-table .do-cell > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .do-list { padding-bottom: var(--ds-space-sm); }
   .do-list-head { display: flex; align-items: center; gap: var(--ds-space-xs); padding: var(--ds-space); }
   .do-list-head > b { flex: 1; font-weight: 600; }
@@ -1992,7 +1996,11 @@
   .overview-summary > section:last-child .card-head { margin-bottom:var(--ds-space-sm); }
   .overview-tracking.card { display:flex; flex-direction:row; align-items:center; gap:var(--ds-space-lg); }
   .overview-tracking > .list-cell { flex:1; min-width:240px; }
-  .overview-tracking > .ant-input-search { flex:1; max-width:640px; }
+  .overview-tracking > .list-cell { align-self:stretch; align-items:stretch; }
+  .overview-tracking .list-cell-icon { width:32px; flex:none; display:flex; align-items:center; justify-content:center; background:var(--ds-gray-1); border-radius:var(--ds-radius-lg); }
+  .overview-tracking .list-cell > div:last-child { display:flex; flex-direction:column; justify-content:center; line-height:22px; }
+  .overview-tracking .list-cell .lbl { color:var(--ds-text); line-height:22px; }
+  .overview-tracking > .ant-input-search { flex:1; min-width:0; }
   @media(max-width:700px) { .overview-tracking.card { flex-direction:column; align-items:stretch; gap:var(--ds-space-sm); } }
 
 
@@ -2004,7 +2012,7 @@
 </style>
 <script src="design-system/theme.js?v=concept2"></script>
 <link rel="stylesheet" href="design-system/system.css?v=20261120-route" />
-<link rel="stylesheet" href="design-system/concept.css?v=97" />
+<link rel="stylesheet" href="design-system/concept.css?v=105" />
 </head>
 <body>
 <div id="root"></div>
@@ -4562,15 +4570,16 @@ const PageLink = ({ to, children }) => <a href={href(to)} onClick={(e) => e.stop
 const Img = ({ src, size = 16, alt = '', style }) => <img src={src} width={size} height={size} alt={alt} style={{ display: 'block', ...style }} />;
 
 // concept: one toolbar rule — left: a switch (left) or the list title; right: search, filters, sort, actions
-function Toolbar({ search, onSearch, placeholder = 'Search', sort, children, left, title }) {
+function Toolbar({ search, onSearch, placeholder = 'Search', sort, children, actions }) {
+  // no tabs: search, filters and sort on the left, buttons on the right
   return (
     <div className="toolbar card-flat">
-      <div className="toolbar-left">{left || (title && <b>{title}</b>)}</div>
-      <div className="toolbar-actions">
+      <Flex className="toolbar-left" align="center" gap={TOKEN.marginXS} wrap>
         <Input allowClear prefix={<I.SearchOutlined style={{ color: TOKEN.colorTextQuaternary }} />} placeholder={placeholder}
           value={search} onChange={(e) => onSearch(e.target.value)} className="toolbar-search" />
         {children}{sort}
-      </div>
+      </Flex>
+      {actions && <div className="toolbar-actions">{actions}</div>}
     </div>
   );
 }
@@ -4711,7 +4720,7 @@ function StatTiles({ items, active, onPick, variant }) {
         {items.map((t) => {
           const on = active === t.key;
           const toggle = () => onPick && onPick(on ? null : t.key);
-          return <antd.Col key={t.key} flex="1 1 200px">
+          return <antd.Col key={t.key} flex="1 1 140px">
             <Card size="small" variant="borderless" className={'dog-ov-card' + (on ? ' on' : '')}
               role="button" tabIndex={0} aria-pressed={on} onClick={toggle}
               onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle())}
@@ -4751,9 +4760,8 @@ function DataTable({ minWidth = 900, className = '', scroll, pagination = PAGINA
 // concept: one toolbar row above a list: a switch (Segmented, not tabs) on the left, search / filter / sort on the right
 function ListToolbar({ value, onChange, items, children }) {
   return (
-    <Flex className="list-toolbar" align="center" justify="space-between" gap={TOKEN.marginSM} wrap>
-      <Segmented className="solid-seg list-switch" value={value} onChange={onChange}
-        options={items.map(([k, l, n, warn]) => ({ value: k, label: <span className="do-tab">{l}{n != null && <span className={'do-tab-count' + (warn ? ' warn' : '')}>{n}</span>}</span> }))} />
+    // no status tabs above tables: the list shows all rows, search and Filter on the left
+    <Flex className="list-toolbar" align="center" justify="flex-start" gap={TOKEN.marginSM} wrap>
       <Flex className="list-toolbar-controls" align="center" gap={TOKEN.marginXS} wrap>{children}</Flex>
     </Flex>
   );
@@ -4788,23 +4796,33 @@ function useColumnFilters(cols, rows) {
     options={x.vals.map((v) => ({ value: v, label: x.text(v) }))} />)}</> : null;
   return { shown, filters, count: on.length, clear: () => setF({}) };
 }
-function ListPanel({ title, search, onSearch, placeholder = 'Search', actions, filters, filterCount = 0, onClearFilters, sort, children, count, tabs }) {
+function ListPanel({ title, search, onSearch, placeholder = 'Search', actions, filters, filterCount = 0, onClearFilters, sort, children, count, tabs, outside = false }) {
   // without explicit filters, build them from the panel's table columns
   const table = React.Children.toArray(children).find((c) => c?.props?.columns && c.props.dataSource);
   const auto = useColumnFilters(onSearch && !filters && table ? table.props.columns : [], table ? table.props.dataSource : []);
   if (onSearch && !filters && auto.filters) { filters = auto.filters; filterCount = auto.count; onClearFilters = auto.clear; children = React.Children.map(children, (c) => c === table || (c?.props?.columns && c.props.dataSource === table.props.dataSource) ? React.cloneElement(c, { dataSource: auto.shown }) : c); }
-  return <section className="card-flat do-list list-panel">
-    {/* a searchable list is the only table on its page: search and filter replace the title, actions stay on the right */}
-    <div className="do-list-head">{tabs ? <ListTabs {...tabs} inline /> : (title || count != null) && <b>{title}{count != null && <span className="list-count">{count}</span>}</b>}
+  // outside: search, filter, sort and actions sit above the card (like the Dispatches list), the card holds only the table
+  const controls = (
       <div className="list-controls list-controls-end">{onSearch && <Input allowClear className="do-search" aria-label={`Search ${typeof title === 'string' ? title : 'list'}`} placeholder={placeholder}
         value={search} onChange={(e) => onSearch(e.target.value)} prefix={<I.SearchOutlined className="muted" />} />}{filters && <Popover trigger="click" placement="bottomRight" title={<FilterTitle active={filterCount > 0} onClear={onClearFilters} />} content={<FilterFields>{filters}</FilterFields>}>
         <FilterButton count={filterCount} />
       </Popover>}{onSearch && !filters && <Popover trigger="click" placement="bottomRight" title={<FilterTitle active={false} />} content={<FilterFields><Typography.Text type="secondary">No filters for this list yet</Typography.Text></FilterFields>}>
         <Button icon={<I.FilterOutlined />}>Filter</Button>
-      </Popover>}{sort}{actions && <div className="list-actions">{actions}</div>}</div>
+      </Popover>}{sort}{actions && <div className="list-actions">{actions}</div>}</div>);
+  const chips = filters && <FilterChips filters={filters} onClear={onClearFilters} style={outside ? undefined : { padding: `0 ${TOKEN.padding}px ${TOKEN.paddingSM}px` }} />;
+  const body = filterCount > 0 ? React.Children.map(children, (c) => (c?.props?.columns && c.props.dataSource ? React.cloneElement(c, { locale: filterEmpty(onClearFilters) }) : c)) : children;
+  if (outside) return <>
+    <div className="list-toolbar list-toolbar-outside">{controls}</div>
+    {chips}
+    <section className="card-flat do-list list-panel">{body}</section>
+  </>;
+  return <section className="card-flat do-list list-panel">
+    {/* a searchable list is the only table on its page: search and filter replace the title, actions stay on the right */}
+    <div className="do-list-head">{/* no tabs above tables; with search the controls start on the left, actions on the right */}{!onSearch && (title || count != null) && <b>{title}{count != null && <span className="list-count">{count}</span>}</b>}
+      {controls}
     </div>
-    {filters && <FilterChips filters={filters} onClear={onClearFilters} style={{ padding: `0 ${TOKEN.padding}px ${TOKEN.paddingSM}px` }} />}
-    {filterCount > 0 ? React.Children.map(children, (c) => (c?.props?.columns && c.props.dataSource ? React.cloneElement(c, { locale: filterEmpty(onClearFilters) }) : c)) : children}
+    {chips}
+    {body}
   </section>;
 }
 function TableDetails({ record, fields, onClose, title }) {
@@ -5044,12 +5062,14 @@ function TasksPage({shipment=false}) {
   const [kind, setKind] = useState('regular');
   const [quick, setQuick] = useState(null);
   const [f, setF] = useState({});
+  const [q, setQ] = useState('');
   const source = (shipment ? TASKS.slice(0, 8).map(t => ({...t, object:SHIPMENT_ID})) : TASKS).map(t=>({...t,...taskUpdates.find(u=>u.key===t.key)}));
   const scoped = source.filter((t,i) => scope === 'mine' ? t.mine : scope === 'participants' ? i % 3 === 0 : true);
-  const base = scoped.filter((t) => (kind === 'exceptions') === t.exception);
+  const base = scoped;
   const filtered = scoped.filter((t) => !f.assignee || t.assignees.some((a) => f.assignee.includes(a)))
     .filter((t) => fpick(f.module, t.module))
     .filter((t) => fpick(f.status, t.status))
+    .filter((t) => !q || [t.name, t.object, t.module].some((v) => String(v || '').toLowerCase().includes(q.toLowerCase())))
     .filter((t) => !quick || quick === 'all' || (quick === 'soon' ? isSoon(t) : quick === 'today' ? isToday(t) : isOverdue(t)));
   const rows = filtered.filter((t) => (kind === 'exceptions') === t.exception);
   const kindCount = (key) => filtered.filter((t) => (key === 'exceptions') === t.exception).length;
@@ -5072,6 +5092,13 @@ function TasksPage({shipment=false}) {
   const sel = (key, ph, options) => (
     <FilterSelect label={ph} value={f[key]} onChange={(v) => setF({ ...f, [key]: v })} options={options} />
   );
+  const taskFilter = <FilterBtn active={Object.values(f).filter(Boolean).length} onClear={() => setF({})} content={<>
+    {sel('assignee', 'Assignee', PEOPLE)}{sel('module', 'Module', MODULES)}{sel('status', 'Status', TASK_STATUS)}
+  </>} />;
+  const kindSwitch = <ListTabs inline active={kind} onChange={setKind} items={[
+    { key: 'regular', label: 'Regular', count: kindCount('regular') },
+    { key: 'exceptions', label: 'Exceptions', count: kindCount('exceptions') },
+  ]} />;
   return (
     <div className="page-stack">
       <PageTabs active={scope} onChange={setScope} items={[
@@ -5085,16 +5112,14 @@ function TasksPage({shipment=false}) {
         { key: 'overdue', value: base.filter(isOverdue).length, label: 'Overdue', icon: <I.HistoryOutlined /> },
         { key: 'all', value: base.length, label: 'All tasks', icon: <I.CheckCircleOutlined /> },
       ]} />
+      {/* global page: search and filter above the card; inside a shipment they stay in the card */}
+      {!shipment && <div className="list-toolbar list-toolbar-outside"><div className="list-controls list-controls-end">
+        <Input allowClear className="do-search" placeholder="Task, shipment or module" value={q} onChange={(e) => setQ(e.target.value)} prefix={<I.SearchOutlined className="muted" />} />
+        {taskFilter}
+        <div className="list-actions">{kindSwitch}</div>
+      </div></div>}
       <section className="card-flat task-list-panel">
-      <div className="task-table-toolbar">
-        <ListTabs inline active={kind} onChange={setKind} items={[
-          { key: 'regular', label: 'Regular', count: kindCount('regular') },
-          { key: 'exceptions', label: 'Exceptions', count: kindCount('exceptions') },
-        ]} />
-        <FilterBtn active={Object.values(f).filter(Boolean).length} onClear={() => setF({})} content={<>
-          {sel('assignee', 'Assignee', PEOPLE)}{sel('module', 'Module', MODULES)}{sel('status', 'Status', TASK_STATUS)}
-        </>} />
-      </div>
+      {shipment && <div className="task-table-toolbar">{taskFilter}{kindSwitch}</div>}
       {group('Overdue', rows.filter(isOverdue))}
       {group('Later', rows.filter((t) => !isOverdue(t)))}
       </section>
@@ -5114,7 +5139,9 @@ function NotificationsPage({shipment=false}) {
   const [items, setItems] = useState(() => shipment ? NOTIFS.slice(0, 6).map(n=>({...n,object:SHIPMENT_ID})) : NOTIFS);
   const [quick, setQuick] = useState(null);
   const [f, setF] = useState({});
+  const [q, setQ] = useState('');
   const rows = items
+    .filter((n) => !q || [n.name, n.object, n.module].some((v) => v.toLowerCase().includes(q.toLowerCase())))
     .filter((n) => !quick || (quick === 'important' ? n.important : quick === 'regular' ? !n.important : n.unread))
     .filter((n) => fpick(f.priority, n.important ? 'Important' : 'Regular'))
     .filter((n) => fpick(f.module, n.module))
@@ -5129,6 +5156,17 @@ function NotificationsPage({shipment=false}) {
     { title: 'Module', dataIndex: 'module', width: 160 },
   ];
   const sel = (key, ph, options) => <FilterSelect label={ph} value={f[key]} onChange={(v) => setF({ ...f, [key]: v })} options={options} />;
+  const notifControls = (
+    <div className="list-controls list-controls-end">
+      {!shipment && <Input allowClear className="do-search" placeholder="Notification, shipment or module" value={q} onChange={(e) => setQ(e.target.value)} prefix={<I.SearchOutlined className="muted" />} />}
+      <FilterBtn active={Object.values(f).filter(Boolean).length} onClear={() => setF({})} content={<>
+      {sel('priority', 'Priority', [{ value: 'Important', label: 'Important' }, { value: 'Regular', label: 'Regular' }])}
+      {sel('date', 'Received date', [{ value: 'today', label: 'Last 24 hours' }, { value: 'week', label: 'Last 7 days' }, { value: 'month', label: 'Last 30 days' }])}
+      {sel('module', 'Module', MODULES.map((m) => ({ value: m, label: m })))}
+      </>} />
+      <div className="list-actions"><Button icon={<I.CheckOutlined />} disabled={!items.some(n => n.unread)} onClick={() => setItems(items.map((n) => ({ ...n, unread: false })))}>Mark all as read</Button></div>
+    </div>
+  );
   return (
     <div className="page-stack">
       <StatTiles variant="dispatch" active={quick} onPick={setQuick} items={[
@@ -5136,25 +5174,20 @@ function NotificationsPage({shipment=false}) {
         { key: 'regular', value: items.filter((n) => !n.important).length, label: 'Regular', icon: <I.BellOutlined /> },
         { key: 'unread', value: items.filter((n) => n.unread).length, label: 'All unread', icon: <I.EyeInvisibleOutlined /> },
       ]} />
+      {/* global page: search, filter and Mark all as read above the card */}
+      {!shipment && <div className="list-toolbar list-toolbar-outside">{notifControls}</div>}
       <section className="card-flat table-card notifications-panel">
-      <div className="do-list-head notifications-table-head">
+      {shipment && <div className="do-list-head notifications-table-head">
         <b>Notifications</b>
-        <div className="list-controls list-controls-end">
-        <FilterBtn active={Object.values(f).filter(Boolean).length} onClear={() => setF({})} content={<>
-        {sel('priority', 'Priority', [{ value: 'Important', label: 'Important' }, { value: 'Regular', label: 'Regular' }])}
-        {sel('date', 'Received date', [{ value: 'today', label: 'Last 24 hours' }, { value: 'week', label: 'Last 7 days' }, { value: 'month', label: 'Last 30 days' }])}
-        {sel('module', 'Module', MODULES.map((m) => ({ value: m, label: m })))}
-        </>} />
-        <div className="list-actions"><Button icon={<I.CheckOutlined />} disabled={!items.some(n => n.unread)} onClick={() => setItems(items.map((n) => ({ ...n, unread: false })))}>Mark all as read</Button></div>
-        </div>
-      </div>
+        {notifControls}
+      </div>}
         <DataTable columns={shipment ? cols.filter(c=>c.dataIndex!=='object') : cols} dataSource={rows} pagination={PAGINATION}
           expandable={{
             onExpand: (open, n) => open && markRead(n.key),
             expandIcon: ({ expanded, onExpand, record }) => <Button size="small" type="text" className="exp-btn" icon={<RowArrow open={expanded} />} onClick={(e) => onExpand(record, e)} />,
             expandedRowRender: (n) => (
               <div className="notif-body">
-                <p>{n.name} for shipment <PageLink to={SHIPMENT_PATH}>{n.object}</PageLink>. Received {n.received.format('D MMM YYYY, HH:mm')} · {n.module}.</p>
+                <p>{n.name} for shipment <PageLink to={SHIPMENT_PATH}>{n.object}</PageLink>. Received {n.received.format('D MMM YYYY, HH:mm')}, {n.module}.</p>
                 <Space><Button size="small" onClick={() => go(SHIPMENT_PATH)}>Open shipment</Button><Button size="small" type="text" onClick={() => markRead(n.key, true)}>Mark as unread</Button></Space>
               </div>
             ),
@@ -5192,7 +5225,11 @@ function QuoteRequestsPage() {
     { key: 'go', width: 44, render: (_,r) => <Tooltip title="View request"><Button size="small" className="arrow-btn" icon={<I.SearchOutlined />} aria-label="View request" onClick={() => setDetail(r)} /></Tooltip> },
   ];
   return <div className="page-stack">
-    <ListPanel tabs={{ active: tab, onChange: setTab, items: [{key:'all',label:'All requests',count:items.length},{key:'saved',label:'Favorites',count:saved}] }} title="Requests" count={rows.length} search={q} onSearch={setQ} placeholder="Origin, destination, commodity or creator"
+    <ListPanel outside tabs={{ active: tab, onChange: setTab, items: [{key:'all',label:'All requests',count:items.length},{key:'saved',label:'Favorites',count:saved}] }} title="Requests" count={rows.length} search={q} onSearch={setQ} placeholder="Origin, destination, commodity or creator"
+      sort={<Flex component="label" align="center" gap={TOKEN.marginXS} style={{ cursor: 'pointer' }}>
+        <antd.Switch checkedChildren="On" unCheckedChildren="Off" checked={tab === 'saved'} onChange={(v) => setTab(v ? 'saved' : 'all')} />
+        <Typography.Text type="secondary">Show only favorites</Typography.Text>
+      </Flex>}
       actions={<Button type="primary" icon={<I.PlusOutlined/>} onClick={()=>go('/quote-shipments')}>New request</Button>}>
       <DataTable columns={cols} dataSource={rows} minWidth={1240} />
     </ListPanel>
@@ -5212,17 +5249,18 @@ function GuestBookingsPage() {
   const statuses=['Pending','In progress','Completed'];
   const rows=items.filter(r=>(tab==='all'||r.status===tab)&&includesQ(q,r.id,r.name,r.org,r.email,r.country));
   const cols=[
-    {title:'Request',dataIndex:'id',width:115,render:(v,r)=><Button type="link" onClick={()=>setDetail(r)}>{v}</Button>},
-    {title:'Customer name',dataIndex:'name',width:180,sorter:byKey('name')},
-    {title:'Organization',dataIndex:'org',width:180,sorter:byKey('org')},
-    {title:'Country',dataIndex:'country',width:95},
-    {title:'Contact',key:'contact',width:240,render:(_,r)=><TableCell primary={r.email} secondary={r.phone}/>},
-    {title:'Additional information',key:'info',width:170,render:(_,r)=><Button size="small" type="text" icon={<I.InfoCircleOutlined/>} onClick={()=>setDetail(r)}>View details</Button>},
-    {title:'Created',dataIndex:'created',width:140,sorter:(a,b)=>dayjs(a.created)-dayjs(b.created),render:v=>dayjs(v).format('D MMM YYYY')},
-    {title:'Status',dataIndex:'status',width:170,render:(v,r)=><Select aria-label={`Status ${r.id}`} value={v} disabled={v==='Completed'} style={{width:145}} options={statuses.map(s=>({value:s,label:s}))} onChange={status=>setItems(prev=>prev.map(x=>x.key===r.key?{...x,status}:x))}/>},
+    {key:'ic',width:44,render:()=><I.FilePdfOutlined style={{color:TOKEN.colorTextTertiary}}/>},
+    {title:'Request',dataIndex:'id',width:65,render:(v,r)=><Button type="link" onClick={()=>setDetail(r)}>{v}</Button>},
+    {title:'Customer name',dataIndex:'name',width:140,ellipsis:true,sorter:byKey('name')},
+    {title:'Organization',dataIndex:'org',width:120,ellipsis:true,sorter:byKey('org')},
+    {title:'Country',dataIndex:'country',width:65},
+    {title:'Contact',key:'contact',ellipsis:true,render:(_,r)=><TableCell primary={r.email} secondary={r.phone}/>},
+    {title:'Additional information',key:'info',width:150,render:(_,r)=><Button size="small" type="text" icon={<I.InfoCircleOutlined/>} onClick={()=>setDetail(r)}>View details</Button>},
+    {title:'Created',dataIndex:'created',width:110,sorter:(a,b)=>dayjs(a.created)-dayjs(b.created),render:v=>dayjs(v).format('D MMM YYYY')},
+    {title:'Status',dataIndex:'status',width:145,render:(v,r)=><Select aria-label={`Status ${r.id}`} value={v} disabled={v==='Completed'} style={{width:'100%'}} options={statuses.map(s=>({value:s,label:s}))} onChange={status=>setItems(prev=>prev.map(x=>x.key===r.key?{...x,status}:x))}/>},
   ];
   return <div className="page-stack">
-    <ListPanel tabs={{ active: tab, onChange: setTab, items: [{key:'all',label:'All',count:items.length},...statuses.map(v=>({key:v,label:v,count:items.filter(r=>r.status===v).length}))] }} title="Booking requests" count={rows.length} search={q} onSearch={setQ} placeholder="Request, customer, company or email"><DataTable columns={cols} dataSource={rows} minWidth={1320}/></ListPanel>
+    <ListPanel outside tabs={{ active: tab, onChange: setTab, items: [{key:'all',label:'All',count:items.length},...statuses.map(v=>({key:v,label:v,count:items.filter(r=>r.status===v).length}))] }} title="Booking requests" count={rows.length} search={q} onSearch={setQ} placeholder="Request, customer, company or email"><DataTable columns={cols} dataSource={rows} minWidth={960}/></ListPanel>
     <TableDetails title={detail && `Guest booking ${detail.id}`} record={detail} onClose={()=>setDetail(null)} fields={detail?[['Customer',detail.name],['Organization',detail.org],['Country',detail.country],['Email',detail.email],['Phone',detail.phone],['Additional information',detail.info],['Status',items.find(r=>r.key===detail.key)?.status]]:[]}/>
   </div>;
 }
@@ -5384,7 +5422,7 @@ function ShipmentsPage() {
           {KPIS.map((k) => {
             const n = SHIPMENTS.filter(k.test).length; const on = kpi === k.key; const toggle = () => setKpi(on ? null : k.key);
             return (
-              <Col key={k.key} flex="1 1 200px">
+              <Col key={k.key} flex="1 1 140px">
                 <Card size="small" variant="borderless" className={'dog-ov-card' + (on ? ' on' : '')} role="button" tabIndex={0} aria-pressed={on} onClick={toggle} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle())}
                   style={{ height: '100%', cursor: 'pointer' }} styles={{ body: { padding: `${token.paddingSM}px ${token.padding}px` } }}>
                   <Flex justify="space-between" align="center" gap={token.marginXS}>
@@ -5443,7 +5481,7 @@ function FinanceTable({ rows, cols, searchKeys, placeholder }) {
   const statuses=uniq(rows.map(r=>r.status)); const transactions=!!rows[0]?.posted;
   const columns=cols.filter(c=>c.key!=='go').map(c=>c.dataIndex==='id'?{...c,width:140,render:(v,r)=><Button type="link" onClick={()=>setDetail(r)}>{v}</Button>}:c);
   return <div className="page-stack">
-    <ListPanel tabs={{ active: tab, onChange: k=>{setTab(k);setSelected([]);}, items: [{key:'all',label:'All',count:rows.length},...statuses.map(v=>({key:v,label:v,count:rows.filter(r=>r.status===v).length}))] }} title={transactions?'Payments':'Invoices'} count={data.length} search={q} onSearch={setQ} placeholder={placeholder}>
+    <ListPanel outside tabs={{ active: tab, onChange: k=>{setTab(k);setSelected([]);}, items: [{key:'all',label:'All',count:rows.length},...statuses.map(v=>({key:v,label:v,count:rows.filter(r=>r.status===v).length}))] }} title={transactions?'Payments':'Invoices'} count={data.length} search={q} onSearch={setQ} placeholder={placeholder}>
       <DataTable columns={columns} dataSource={data} minWidth={1120} rowSelection={{selectedRowKeys:selected,onChange:setSelected,columnWidth:40}}/>
     </ListPanel>
     <TableDetails title={detail?.id} record={detail} onClose={()=>setDetail(null)} fields={detail?[['Party',detail.party],['Shipment',detail.shipment?<PageLink to={SHIPMENT_PATH}>{detail.shipment}</PageLink>:'—'],['Status',detail.status],['Total',money(detail.total)],['Balance',money(detail.balance)],['Date',dayjs(detail.created||detail.posted).format('D MMM YYYY')]]:[]}/>
@@ -5539,7 +5577,7 @@ function CompanyPage({ ckey }) {
           <Button icon={<I.EditOutlined />} onClick={() => openEdit('company')}>Edit company details</Button>
         </Flex>
       </Card>
-      <ListPanel title="Addresses" count={rows.length} search={q} onSearch={setQ} placeholder="Address, city or contact"
+      <ListPanel outside title="Addresses" count={rows.length} search={q} onSearch={setQ} placeholder="Address, city or contact"
         actions={<Button type="primary" icon={<I.PlusOutlined />} onClick={() => openEdit({})}>Add address</Button>}>
         <DataTable columns={cols} dataSource={rows} pagination={false} minWidth={760} />
       </ListPanel>
@@ -5625,7 +5663,7 @@ function AddressPage({ ckey, akey }) {
           <Button icon={<I.EditOutlined />} onClick={() => openEdit('address')}>Edit address</Button>
         </Flex>
       </Card>
-      <ListPanel title="Contact persons" search={q} onSearch={setQ} placeholder="Name, email or phone"
+      <ListPanel outside title="Contact persons" search={q} onSearch={setQ} placeholder="Name, email or phone"
         actions={<Button type="primary" icon={<I.PlusOutlined />} onClick={() => openEdit({})}>Add contact person</Button>}>
         <DataTable columns={cols} dataSource={rows} pagination={false} minWidth={760} />
       </ListPanel>
@@ -5678,7 +5716,7 @@ function ContactsPage() {
   return (
     <div className="page-stack">
       {msgCtx}
-      <ListPanel title="Companies" count={rows.length} search={q} onSearch={setQ} placeholder="Company, city or contact"
+      <ListPanel outside search={q} onSearch={setQ} placeholder="Company, city or contact"
         sort={<SortBtn value={sort} onChange={setSort} options={[['company', 'Company A–Z'], ['city', 'City A–Z'], ['country', 'Country']]} />}
         actions={<Button type="primary" icon={<I.PlusOutlined />} onClick={() => setOpen(true)}>Add company</Button>}><DataTable columns={cols} dataSource={rows} minWidth={900} /></ListPanel>
       {open && (
@@ -5765,7 +5803,7 @@ function ContractsPage({ scope = 'contracts' }) {
     </Dropdown> },
   ];
   return <div className="page-stack">
-    <ListPanel title="Carrier contracts" count={rows.length} search={q} onSearch={setQ} placeholder="Search by contract name or number"
+    <ListPanel outside title="Carrier contracts" count={rows.length} search={q} onSearch={setQ} placeholder="Search by contract name or number"
       filterCount={Object.values(f).filter(Boolean).length} onClearFilters={() => setF({})}
       filters={<>
         <FilterSelect label="Category" value={f.category} onChange={v => setF({ ...f, category: v })} options={uniq(items.map(r => r.category))} />
@@ -5832,7 +5870,7 @@ function RateTablePage({ slug }) {
   return (
     <div className="page-stack">
       {msgCtx}
-      <ListPanel title={RATE_TITLES[slug]} count={rows.length} search={q} onSearch={setQ} placeholder="ID, port, carrier or contract"
+      <ListPanel outside title={RATE_TITLES[slug]} count={rows.length} search={q} onSearch={setQ} placeholder="ID, port, carrier or contract"
         filterCount={Object.values(f).filter((v) => v && (v.length || v.isValid)).length} onClearFilters={() => setF({})}
         filters={<>{(() => { const set = (k) => (v) => setF({ ...f, [k]: v }); const o = (k) => uniq(items.map((r) => r[k]).filter(Boolean)); return <>
           <FilterLocation label="Origin" value={f.origin} onChange={set('origin')} ports={o('origin')} />
@@ -6054,7 +6092,7 @@ function OrgProfile({ company, logo, onLogo, onEdit }) {
   const { token } = antd.theme.useToken(); const { Title, Text } = Typography;
   const sec = (title, items) => <Flex vertical gap={token.margin}>
     <Title level={5} style={{ margin: 0 }}>{title}</Title>
-    <Flex gap={token.margin} wrap>{items.map((it, i) => <div key={i} style={{ flex: '1 1 180px', minWidth: 0 }}>{it}</div>)}</Flex>
+    <Flex gap={token.margin} wrap>{items.map((it, i) => <div key={i} style={{ flex: '1 1 140px', minWidth: 0 }}>{it}</div>)}</Flex>
   </Flex>;
   return <Card>
     <Flex gap={token.marginLG} align="center" wrap>
@@ -6111,9 +6149,9 @@ const ACCOUNT_CUSTOMERS = range(24, (i) => ({
 }));
 function CustomersSection() {
   const [rows, setRows] = useLocalRows('customers', ACCOUNT_CUSTOMERS);
-  const [tab, setTab] = useState('Active'); const [q, setQ] = useState(''); const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState('all'); const [q, setQ] = useState(''); const [open, setOpen] = useState(false);
   const [form] = Form.useForm(); const [msgApi, msgCtx] = message.useMessage();
-  const shown = rows.filter((r) => r.status === tab && (!q || r.company.toLowerCase().includes(q.toLowerCase())));
+  const shown = rows.filter((r) => (tab === 'all' || r.status === tab) && (!q || r.company.toLowerCase().includes(q.toLowerCase())));
   const cols = [
     { title: 'Company', dataIndex: 'company', sorter: byKey('company'), render: (v) => <Typography.Link>{v}</Typography.Link> },
     { title: 'City', dataIndex: 'city' }, { title: 'Country', dataIndex: 'country', sorter: byKey('country') }, { title: 'Type', dataIndex: 'type', width: 100 },
@@ -6124,7 +6162,7 @@ function CustomersSection() {
     setRows([{ key: 'cu' + Date.now(), ...v, status: 'Draft' }, ...rows]); setOpen(false); form.resetFields(); setTab('Draft'); msgApi.success(`${v.company} added as a draft`);
   };
   return <>{msgCtx}
-    <ListPanel tabs={{ active: tab, onChange: setTab, items: CUSTOMER_STATUS.map(([k]) => ({ key: k, label: k, count: rows.filter((r) => r.status === k).length })) }} title="Customers" search={q} onSearch={setQ} placeholder="Search by name"
+    <ListPanel outside tabs={{ active: tab, onChange: setTab, items: CUSTOMER_STATUS.map(([k]) => ({ key: k, label: k, count: rows.filter((r) => r.status === k).length })) }} title="Customers" search={q} onSearch={setQ} placeholder="Search by name"
       actions={<Button type="primary" icon={<I.PlusOutlined />} onClick={() => setOpen(true)}>Add customer</Button>}>
       <DataTable columns={cols} dataSource={shown} minWidth={700} />
     </ListPanel>
@@ -7996,7 +8034,7 @@ function ContainersListPage() {
   return (
     <ShipmentShell selected="containers">
       {msgCtx}
-      <ListPanel search={q} onSearch={setQ} placeholder="Search number, seal or reference" actions={<>
+      <ListPanel outside search={q} onSearch={setQ} placeholder="Search number, seal or reference" actions={<>
         <Button type="primary" icon={<I.PlusOutlined/>} onClick={()=>openDrawer({type:'add'})}>Add Containers</Button>
       </>}>
         {/* selection bar above the table header, like Dispatches */}
@@ -8836,14 +8874,11 @@ function AllContainersPage() {
         ))}
       </div>
       <Toolbar search={q} onSearch={setQ} placeholder="Search container, shipment, booking, port or trucker"
-        left={<TabSwitch activeKey={tab} onChange={(k) => { setTab(k); setSel([]); }} items={GC_TABS.map(([k, l]) => {
-          const n = rows.filter((r) => inTab(r, k)).length;
-          return { key: k, label: <span>{l} <span className={'count-badge' + (k === 'attention' && n ? ' warn' : '')}>{n}</span></span> };
-        })} />}>
-        <Select mode="multiple" allowClear maxTagCount="responsive" placeholder="Ocean carrier" value={line} onChange={setLine} style={{ minWidth: 180 }}
-          options={uniq(rows.map((r) => r.line)).map((v) => ({ value: v, label: v }))} />
+        actions={<Button icon={<I.DownloadOutlined />} onClick={exportCsv}>{sel.length ? `Export ${sel.length}` : 'Export CSV'}</Button>}>
+        <FilterBtn active={line.length ? 1 : 0} onClear={() => setLine([])} content={<>
+          <FilterSelect label="Ocean carrier" value={line.length ? line : undefined} onChange={(v) => setLine(v || [])} options={uniq(rows.map((r) => r.line)).map((v) => ({ value: v, label: v }))} />
+        </>} />
         <SortBtn value={sort} onChange={setSort} options={[['lfd', 'Last free day first'], ['next', 'Next event first'], ['shipment', 'Shipment'], ['number', 'Container number']]} />
-        <Button icon={<I.DownloadOutlined />} onClick={exportCsv}>{sel.length ? `Export ${sel.length}` : 'Export CSV'}</Button>
       </Toolbar>
       {screens.xl === false ? (
         <div className="gc-cards">
@@ -9562,6 +9597,8 @@ const DO_PLACE_CY = { kind: 'Empty pickup · CY', name: 'Integrated Industries',
 const DO_PLACE_RET = { kind: 'Full Return (Terminal)', name: 'Chicago CSX 59th Street Ramp', address: '2101 W 59th St, Intermodal Ramp, Chicago, IL, 60636 , USA' };
 const DO_SITE_A = { kind: 'Loading location', name: 'Northwind Polymers Inc', short: 'Northwind Polymers, Chicago', address: '330 North State Street, Chicago, IL 60654', contact: 'Ivan Ivanov', hours: 'Mon–Fri 06:00–14:00', phone: '+89312392131' };
 const DO_SITE_B = { kind: 'Loading location', name: 'Intertape Polymer Group', short: 'Intertape Polymer Group, Neenah', address: '1015 Strohmeyer Dr #2-5, Neenah, WI, 54956-1981, USA', contact: '', hours: 'Mon–Fri 06:00–14:00', phone: '+1 920 215 7299' };
+// global Dispatches list (as in the app): second line of Load/Unload — the company at the loading / unloading site
+const DOG_LOAD_SITE = { 'Chicago, 60632': 'Northwind Polymers Inc', 'Edison, 08817': 'Hexin Toys AG', 'Elizabeth, 07201': 'Maxton Shipping', 'Fremont, 94538': 'Tesla Gigafactory', 'Jersey City, 07302': 'Harbor Freight Co', 'Joliet, 60436': 'Midwest Plastics LLC', 'Neenah, 54956': 'Intertape Polymer Group', 'Newark, 07114': 'Maxton Shipping', 'Secaucus, 07094': 'Blue Ocean Logistics' };
 const DO_CONTAINER_TYPES = ['20 ft Standard', '40 ft Standard', '40 ft High Cube'];
 
 /* ---------- dates: the recommended-date cards and their rules ---------- */
@@ -11784,7 +11821,7 @@ function DispatchesAllPage({shipment=false,movement}) {
   const [together, setTogether] = useState(false);
   const [msgApi, msgCtx] = message.useMessage();
   const rows = dogRows(list).filter(r=>!shipment||r.own).map(r=>movement==='import'?{...r,type:'Import'}:r)
-    .map((r, i) => ({ ...r, doId: doNo(r.id), stLabel: r.stLabel || (r.st === 'progress' ? 'Picked up at site' : DO_STATUS_LABEL[r.st]), weight: r.own ? r.weight : 12000 + (i % 5) * 1750, as: r.as || dogAt(r.next) }));
+    .map((r, i) => ({ ...r, doId: doNo(r.id), loadSite: r.loadSite || DOG_LOAD_SITE[r.load] || r.customer, stLabel: r.stLabel || (r.st === 'progress' ? 'Picked up at site' : DO_STATUS_LABEL[r.st]), weight: r.own ? r.weight : 12000 + (i % 5) * 1750, as: r.as || dogAt(r.next) }));
   const today = DOG_NOW.format('YYYY-MM-DD');
   const active = (r) => r.st !== 'completed';
   const KPIS = [
@@ -11817,19 +11854,19 @@ function DispatchesAllPage({shipment=false,movement}) {
   };
   const kg = (v) => (v ? `${Number(v).toLocaleString('en-US')} kg` : null);
   const cols = [
-    { title: 'DO ID', dataIndex: 'doId', sorter: (a, b) => a.doId.localeCompare(b.doId), render: (v, r) => <div className="do-cell"><a onClick={(e) => { e.stopPropagation(); open(r); }}>{v}</a></div> },
-    { title: 'Shipment', dataIndex: 'shipment', sorter: (a, b) => a.shipment.localeCompare(b.shipment), render: (v, r) => <div className="do-cell">{r.own ? <a href={href(SHIPMENT_PATH)} onClick={(e) => e.stopPropagation()}>{v}</a> : <span>{v}</span>}</div> },
-    { title: 'Container', key: 'c', sorter: (a, b) => a.container.localeCompare(b.container), render: (_, r) => <div className="do-cell"><span className={r.bold ? undefined : 'muted'}>{r.container}</span><span className="do-sub">{r.containerSub}</span></div> },
-    { title: 'Load/Unload', dataIndex: 'load', sorter: (a, b) => a.load.localeCompare(b.load), render: (v) => <div className="do-cell"><span>{v}</span></div> },
-    { title: 'Type', dataIndex: 'type', sorter: (a, b) => a.type.localeCompare(b.type) },
-    { title: 'Next action', key: 'n', sorter: (a, b) => (a.as ? a.as.valueOf() : Infinity) - (b.as ? b.as.valueOf() : Infinity), render: (_, r) => <div className="do-cell">
+    { title: 'DO ID', dataIndex: 'doId', width: 105, sorter: (a, b) => a.doId.localeCompare(b.doId), render: (v, r) => <div className="do-cell"><a onClick={(e) => { e.stopPropagation(); open(r); }}>{v}</a></div> },
+    { title: 'Shipment', dataIndex: 'shipment', width: 100, sorter: (a, b) => a.shipment.localeCompare(b.shipment), render: (v) => <div className="do-cell"><a href={href(SHIPMENT_PATH)} onClick={(e) => e.stopPropagation()}>{v}</a></div> },
+    { title: 'Container', key: 'c', width: 115, sorter: (a, b) => a.container.localeCompare(b.container), render: (_, r) => <div className="do-cell"><span className={r.bold ? undefined : 'muted'}>{r.container}</span><span className="do-sub">{r.containerSub}</span></div> },
+    { title: 'Load/Unload', dataIndex: 'load', width: 155, render: (v, r) => <div className="do-cell"><span>{v}</span><span className="do-sub">{r.loadSite}</span></div> },
+    { title: 'Type', dataIndex: 'type', width: 65 },
+    { title: 'Next step', key: 'n', render: (_, r) => <div className="do-cell">
       {r.nextLink ? <a onClick={(e) => { e.stopPropagation(); open(r); }}>{r.next}</a> : <span>{r.next}</span>}{sub(r)}{r.conflict && <DoConflict r={r} open={open} />}</div> },
-    { title: 'Customer', dataIndex: 'customer', width: 110, sorter: (a, b) => a.customer.localeCompare(b.customer) },
-    { title: 'Carrier', dataIndex: 'carrier', width: 140, sorter: (a, b) => a.carrier.localeCompare(b.carrier) },
-    { title: 'Cargo weight', dataIndex: 'weight', width: 120, sorter: (a, b) => (a.weight || 0) - (b.weight || 0), render: (v) => (v ? kg(v) : <Text type="warning">Missing</Text>) },
-    { title: 'Status', key: 'st', filterKey: 'stLabel', width: 120, sorter: (a, b) => a.stLabel.localeCompare(b.stLabel), render: (_, r) => <DoStatusTag st={r.st} label={r.stLabel} /> },
+    { title: 'Customer', dataIndex: 'customer', width: 120, ellipsis: true },
+    { title: 'Carrier', dataIndex: 'carrier', width: 125, ellipsis: true },
+    ...(shipment ? [{ title: 'Cargo weight', dataIndex: 'weight', width: 120, sorter: (a, b) => (a.weight || 0) - (b.weight || 0), render: (v) => (v ? kg(v) : <Text type="warning">Missing</Text>) }] : []),
+    { title: 'Status', key: 'st', filterKey: 'stLabel', width: 125, render: (_, r) => <DoStatusTag st={r.st} label={r.stLabel} /> },
   ];
-  // the shipment's own list (spec 1.1): DO ID · Container · Next action · Carrier · Cargo weight · Status
+  // the shipment's own list (spec 1.1): DO ID · Container · Next step · Carrier · Cargo weight · Status; the global list — as in the app, without Cargo weight
   const shown_cols = shipment ? cols.filter((c) => !['shipment', 'load', 'type', 'customer'].includes(c.dataIndex)) : cols;
   const cf = useColumnFilters(shown_cols.filter((c) => !shipment || c.dataIndex === 'carrier' || c.key === 'st'), shown);
   const selOwn = sel.filter((id) => rows.some((r) => r.id === id && r.own));
@@ -11843,7 +11880,7 @@ function DispatchesAllPage({shipment=false,movement}) {
           {KPIS.map((k) => {
             const xs = rows.filter(k.test); const on = kpi === k.key; const toggle = () => setKpi(on ? null : k.key);
             return (
-              <Col key={k.key} flex="1 1 200px">
+              <Col key={k.key} flex="1 1 140px">
                 <Card size="small" variant="borderless" className={'dog-ov-card' + (on ? ' on' : '')} role="button" tabIndex={0} aria-pressed={on} onClick={toggle} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle())}
                   style={{ height: '100%', cursor: 'pointer' }} styles={{ body: { padding: `${token.paddingSM}px ${token.padding}px` } }}>
                   <Flex justify="space-between" align="center" gap={token.marginXS}>
@@ -11876,7 +11913,7 @@ function DispatchesAllPage({shipment=false,movement}) {
           <Text type="secondary" style={{ flex: 1 }}>Select a field to update for all selected dispatches</Text>
           <Button type="text" icon={<I.CloseOutlined />} onClick={() => setSel([])}>Clear</Button>
         </Flex>}
-        <DataTable rowKey="id" className="dog-table" columns={shown_cols} dataSource={cf.shown} pagination={false} scroll={{ x: shipment?1000:1250 }} locale={cf.count ? filterEmpty(cf.clear) : undefined}
+        <DataTable rowKey="id" className="dog-table" columns={shown_cols} dataSource={cf.shown} pagination={false} scroll={{ x: shipment?1000:1200 }} locale={cf.count ? filterEmpty(cf.clear) : undefined}
           rowSelection={{ selectedRowKeys: sel, onChange: setSel, columnWidth: 40 }}
           expandable={{
             columnWidth: 40,
@@ -13018,8 +13055,8 @@ function SoRouteCard() {
     <Flex vertical gap={token.marginSM} style={soCardStyle(token)}>
       <Flex align="center" gap={token.marginXS}>
         <Tag color="primary" variant="outlined" style={{ marginInlineEnd: 0 }}>Departure</Tag>
-        {SO_ROUTE.map((r, i) => <React.Fragment key={r.title}><Divider style={{ flex: 1, minWidth: token.marginLG, margin: 0, borderColor: i === 0 ? token.colorPrimary : token.colorBorder }} />{stop(r, i)}</React.Fragment>)}
-        <Divider style={{ flex: 1, minWidth: token.marginLG, margin: 0 }} />
+        {SO_ROUTE.map((r, i) => <React.Fragment key={r.title}><Divider style={{ flex: 1, minWidth: token.marginXS, margin: 0, borderColor: i === 0 ? token.colorPrimary : token.colorBorder }} />{stop(r, i)}</React.Fragment>)}
+        <Divider style={{ flex: 1, minWidth: token.marginXS, margin: 0 }} />
         <Tag variant="outlined" style={{ marginInlineEnd: 0 }}>Arrival</Tag>
       </Flex>
       <Flex justify="space-between" gap={token.margin}>
@@ -13029,7 +13066,7 @@ function SoRouteCard() {
       <Divider style={{ margin: 0 }} />
       <Flex gap={token.margin} wrap>
         {SO_CUTOFFS.map(([label, at, cutoff]) => (
-          <div key={label} style={{ flex: '1 1 160px' }}>
+          <div key={label} style={{ flex: '1 1 140px' }}>
             <SoField label={<Flex align="center" gap={token.marginXXS}>{label}{cutoff && <I.BellOutlined />}</Flex>}>
               <Text>{at.format('D MMM, HH:mm')}</Text>
             </SoField>
@@ -13067,7 +13104,7 @@ function SoReferences() {
   ];
   return (
     <SoSection title="References" boxed>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: `${token.marginSM}px ${token.margin}px` }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: `${token.marginSM}px ${token.margin}px` }}>
         {fields.map(([label, v]) => <SoField key={label} label={label}>{v}</SoField>)}
       </div>
     </SoSection>
@@ -13218,7 +13255,7 @@ function ShipmentCollection({kind}) {
   columns.push({title:'Actions',key:'actions',width:64,align:'center',fixed:'right',render:(_,r)=><Dropdown menu={{items:[{key:'edit',label:'Edit'},{key:'delete',label:'Delete',danger:true}],onClick:({key})=>key==='edit'?setEditing(r):Modal.confirm({title:'Delete this record?',okText:'Delete',okButtonProps:{danger:true},onOk:()=>setItems(prev=>prev.filter(x=>x.key!==r.key))})}} trigger={['click']}><Button type="text" aria-label={'Actions for '+(r[cfg.fields[0][0]]||'record')} icon={<I.MoreOutlined/>}/></Dropdown>});
   const expandable=kind==='cargo'?{expandedRowRender:r=><CargoDetails r={r}/>,columnWidth:40,expandIcon:({expanded,onExpand,record})=><Button type="text" size="small" aria-label={(expanded?'Collapse ':'Expand ')+record.description} icon={<RowArrow open={expanded}/>} onClick={e=>onExpand(record,e)}/>}:undefined;
   return <>
-    <ListPanel title={cfg.title} count={rows.length} search={q} onSearch={setQ} placeholder={'Search '+cfg.title.toLowerCase()} actions={<Button type="primary" icon={kind==='documents'?<I.UploadOutlined/>:<I.PlusOutlined/>} onClick={()=>setEditing({})}>{cfg.action}</Button>} filterCount={Object.values(filter).filter(Boolean).length} onClearFilters={()=>setFilter({})} filters={filterFields.length?<>{filterFields.map(([key,label,opts])=><FilterSelect key={key} label={label} value={filter[key]} onChange={v=>setFilter({...filter,[key]:v})} options={opts}/>)}</>:undefined}>
+    <ListPanel outside title={cfg.title} count={rows.length} search={q} onSearch={setQ} placeholder={'Search '+cfg.title.toLowerCase()} actions={<Button type="primary" icon={kind==='documents'?<I.UploadOutlined/>:<I.PlusOutlined/>} onClick={()=>setEditing({})}>{cfg.action}</Button>} filterCount={Object.values(filter).filter(Boolean).length} onClearFilters={()=>setFilter({})} filters={filterFields.length?<>{filterFields.map(([key,label,opts])=><FilterSelect key={key} label={label} value={filter[key]} onChange={v=>setFilter({...filter,[key]:v})} options={opts}/>)}</>:undefined}>
       <DataTable columns={columns} dataSource={rows} expandable={expandable} className={kind==='cargo'?'cargo-table':''} minWidth={columns.reduce((sum,c)=>sum+(c.width||140),0)} pagination={items.length>10?PAGINATION:false} locale={{emptyText:<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={'No '+cfg.title.toLowerCase()+' yet'}/>}} />
       {['receivables','payables'].includes(kind)&&<div className="sw-total"><span>Total / Balance</span><b>{money(rows.reduce((s,r)=>s+(r.total||0),0))} / {money(rows.reduce((s,r)=>s+(r.balance||0),0))} USD</b></div>}
     </ListPanel>
