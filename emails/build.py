@@ -55,12 +55,12 @@ SAMPLE = {
     # shipment / rates / invoice / messages (values from the Figma previews)
     'shipment_id': 'SP-82949',
     'carrier': 'Maersk',
-    'vessel': 'VN73940',
-    'origin': 'New York, US', 'etd': '8 Mar',
-    'destination': 'Rotterdam, NL', 'eta': '24 Mar',
-    'new_etd': '11 Mar', 'new_eta': '27 Mar',
+    'vessel': 'Maersk Mc-Kinney Møller / 412W',
+    'origin': 'New York, US', 'etd': '8 Mar 2026, 08:00',
+    'destination': 'Rotterdam, NL', 'eta': '24 Mar 2026, 14:00',
+    'new_etd': '11 Mar 2026, 08:00', 'new_eta': '27 Mar 2026, 14:00',
     'containers': '2 × 20′, 1 × 40′',
-    'references': 'CR746394, SR736548, CR74850',
+    'references': 'CR746394, SR736548, CR74850, BKG-2026-001847, PO-55120-A, HBL-NWI-90412',
     'request_ref': 'CR746394',
     'commodity': 'Long grain rice in husk',
     'rate_from': '400.00 USD',
@@ -83,7 +83,8 @@ TOKENS = {
     'colorFillTertiary': '#f3f4f7',     # code box, step numbers (one shade off the page bg so dark mode can tell them apart)
     'colorFillQuaternary': '#f7f8f9',   # help box (--gray-1)
     'colorSplit': '#eeeff1',
-    'colorBorderSecondary': '#f0f0f0',  # card hairlines
+    'colorBorderSecondary': '#eaeef8',  # block borders and card hairlines (skypace-concept theme)
+    'colorBorder': '#d9dce6',           # Button default outline
     'colorTextHeading': '#323656',      # NAVY
     'colorText': '#323656',
     'colorTextBody': '#414663',         # colorTextSecondary — paragraphs
@@ -113,13 +114,13 @@ DARK = {
           '#323656': '#eef0f7', '#fff2f0': '#2c1618', '#fffbe6': '#2b2611', '#f0f1fa': '#1f2140'},
     'c': {'#323656': '#eef0f7', '#414663': '#c6c9d8', '#555a75': '#a9acc2', '#6a6f88': '#9497b0', '#414bb3': '#a5acf0',
           '#ffffff': '#1b1d29'},
-    'k': {'#eeeff1': '#34374a', '#f0f0f0': '#34374a', '#323656': '#eef0f7', '#ffccc7': '#5c2226', '#ffe58f': '#594214',
+    'k': {'#eaeef8': '#34374a', '#d9dce6': '#4a4e66', '#eeeff1': '#34374a', '#f0f0f0': '#34374a', '#323656': '#eef0f7', '#ffccc7': '#5c2226', '#ffe58f': '#594214',
           '#d1d4ef': '#3b3f73'},
 }
 FONT = T['fontFamily']
 STRONG = T['fontWeightStrong']
 CARD_W = 600
-PAD = 48  # card side padding (24 on mobile)
+PAD = 32  # card side padding (24 on mobile)
 
 # Ant Design v6 type scale (Figma text styles): Small 12/20, Base 14/22, Large 16/24, Heading/4 20/28, Heading/3 24/32,
 # Heading/2 30/38; Strong = 600. Older sizes from the first Figma pass map onto it; line heights that size a box
@@ -174,15 +175,12 @@ ALERT = {t: (T[f'color{t.title()}Bg'], T[f'color{t.title()}Border']) for t in ('
 
 
 def callout(message, description, tone, mb=28):
-    """antd Alert with showIcon + message + description: tinted fill, 1px border, filled 24px status icon."""
+    """antd Alert with message + description, no icon: tinted fill, 1px border."""
     bg, border = ALERT[tone]
     return table(
-        f'<tr><td class="panel" style="background:{bg};border:1px solid {border};border-radius:{T["borderRadius"]}px;padding:20px 24px;">'
-        + table(
-            f'<tr><td valign="top" width="24" style="width:24px;">{img(f"alert-{tone}.png", 24, 24)}</td>'
-            f'<td valign="top" style="padding:0 0 0 12px;">'
-            f'<p style="margin:0 0 4px 0;{txt(16, 24, T["colorTextHeading"])}">{message}</p>'
-            f'<p style="margin:0;{txt(14, 22, T["colorText"])}">{description}</p></td></tr>')
+        f'<tr><td class="panel" style="background:{bg};border:1px solid {border};border-radius:{T["borderRadiusLG"]}px;padding:16px 20px;">'
+        f'<p style="margin:0 0 4px 0;{txt(16, 24, T["colorTextHeading"], STRONG)}">{message}</p>'
+        f'<p style="margin:0;{txt(14, 22, T["colorText"])}">{description}</p>'
         + '</td></tr>', f'margin:4px 0 {mb}px 0;')
 
 
@@ -214,56 +212,104 @@ def note(html, align='left'):
 
 
 def card(html, mb=28):
-    """antd Card, borderless on a filled background — same fill as the "Need help?" box."""
-    return table(f'<tr><td class="panel" style="background:{T["colorFillQuaternary"]};border-radius:{T["borderRadiusLG"]}px;padding:20px 24px;">{html}</td></tr>',
+    """antd Card on a filled background with a border (skypace-concept) — same box as "Need help?"."""
+    return table(f'<tr><td class="panel" style="background:{T["colorFillQuaternary"]};border:1px solid {T["colorBorderSecondary"]};border-radius:{T["borderRadiusLG"]}px;padding:16px 20px;">{html}</td></tr>',
                  f'margin:4px 0 {mb}px 0;')
 
 
 def card_head(label, right=''):
     """Small uppercase caption on the left, optional value on the right."""
-    return table(f'<tr><td valign="middle" style="{txt(12, 18, T["colorTextTertiary"], STRONG, "text-transform:uppercase;")}">{label}</td>'
-                 f'<td valign="middle" align="right" style="text-align:right;{txt(14, 20, T["colorTextHeading"], STRONG)}">{right}</td></tr>', 'margin:0 0 14px 0;')
+    return table(f'<tr><td valign="middle" style="{txt(12, 18, T["colorTextTertiary"], STRONG, "text-transform:uppercase;letter-spacing:0.02em;")}">{label}</td>'
+                 f'<td valign="middle" align="right" style="text-align:right;{txt(14, 20, T["colorTextHeading"], STRONG)}">{right}</td></tr>', 'margin:0 0 8px 0;')
+
+
+CARRIER_LOGOS = {'Maersk': 'carrier-maersk'}  # img/<name>.png and <name>-dark.png, 96px circle (from skypace-concept assets)
+
+
+def card_title(label, value, right=''):
+    """Card header: small secondary label over the strong ID on the left, anything on the right."""
+    return table(f'<tr><td valign="middle"><p style="margin:0;{txt(12, 20, T["colorTextSecondary"])}">{label}</p>'
+                 f'<p style="margin:0;{txt(16, 24, T["colorTextHeading"], STRONG)}">{value}</p></td>'
+                 f'<td valign="middle" align="right" style="text-align:right;padding-left:12px;">{right}</td></tr>', 'margin:0 0 12px 0;')
+
+
+def carrier(name):
+    """Shipping line: logo (when we have one) on the left of the name; the pair sits on the right of the card header."""
+    logo = CARRIER_LOGOS.get(name)
+    pic = (f'<td valign="middle" width="32" style="width:32px;padding-right:8px;">'
+           f'{img(logo + ".png", 32, 32, "", "", dark=logo + "-dark.png")}</td>') if logo else ''
+    return table(f'<tr>{pic}<td valign="middle" align="right" style="text-align:right;{txt(14, 22, T["colorTextHeading"], STRONG, "white-space:nowrap;")}">{name}</td></tr>',
+                 'margin:0 0 0 auto;', '').replace('<table role="none"', '<table role="none" align="right"', 1)
+
+
+def rail(stops):
+    """Stops on a vertical route rail, like PlanningRoute in skypace-concept: ring markers, a filled one for the
+    last stop, thin lines between; name on the left, detail (date, place) on the right. Straight on the card's fill."""
+    name_st = txt(14, 22, T['colorTextHeading'], STRONG)
+    det_st = txt(12, 20, T['colorTextSecondary'], 400)
+    mark = lambda filled: (f'<div style="margin:0;width:8px;height:8px;border-radius:6px;border:2px solid {T["colorPrimary"]};'
+                           f'background:{T["colorPrimary"] if filled else T["colorFillQuaternary"]};font-size:0;line-height:0;">&nbsp;</div>')
+    stop = lambda filled, name, det: (
+        f'<tr><td valign="middle" width="12" style="width:12px;">{mark(filled)}</td>'
+        f'<td valign="middle" style="padding-left:12px;{name_st}">{name}</td>'
+        f'<td valign="middle" align="right" style="text-align:right;padding-left:12px;{det_st}">{det}</td></tr>')
+    line = (f'<tr><td width="12" style="width:12px;padding:2px 0;"><div style="width:2px;height:10px;margin:0 5px;'
+            f'background:{T["colorBorder"]};font-size:0;line-height:0;">&nbsp;</div></td><td colspan="2"></td></tr>')
+    last = len(stops) - 1
+    return table(line.join(stop(i == last, n, d) for i, (n, d) in enumerate(stops)), 'margin:0 0 4px 0;')
 
 
 def route(etd_label='ETD', eta_label='ETA', etd=None, eta=None):
-    """Origin → destination with dates, as a 3-column row."""
-    city = txt(16, 22, T['colorTextHeading'], STRONG)
-    date = txt(13, 20, T['colorTextSecondary'])
-    return table(
-        f'<tr><td valign="top" width="45%" style="width:45%;"><p style="margin:0;{city}">{S["origin"]}</p><p style="margin:2px 0 0 0;{date}">{etd_label} {etd or S["etd"]}</p></td>'
-        f'<td valign="top" align="center" style="text-align:center;{txt(18, 22, T["colorTextTertiary"])}">&rarr;</td>'
-        f'<td valign="top" width="45%" align="right" style="width:45%;text-align:right;"><p style="margin:0;{city}">{S["destination"]}</p><p style="margin:2px 0 0 0;{date}">{eta_label} {eta or S["eta"]}</p></td></tr>')
+    """Origin and destination on the route rail."""
+    return rail([(S['origin'], f'{etd_label} {etd or S["etd"]}'), (S['destination'], f'{eta_label} {eta or S["eta"]}')])
 
 
 def card_rows(rows):
     """Label / value rows split by hairlines (antd Descriptions, 1 column)."""
     sep = f'border-top:1px solid {T["colorSplit"]};'
+    last = len(rows) - 1
+    def pad(i, left=0):
+        return f'padding:8px 0 {0 if i == last else 8}px {left}px;' + sep
     return table(''.join(
-        f'<tr><td valign="top" style="padding:10px 0;{sep}{txt(14, 20, T["colorTextSecondary"])}">{k}</td>'
-        f'<td valign="top" align="right" style="padding:10px 0;{sep}text-align:right;{txt(14, 20, T["colorTextHeading"], STRONG)}">{v}</td></tr>'
-        for k, v in rows), 'margin:16px 0 0 0;')
+        f'<tr><td valign="top" style="{pad(i)}{txt(14, 22, T["colorTextSecondary"])}">{k}</td>'
+        f'<td valign="top" align="right" style="{pad(i, 16)}text-align:right;{txt(14, 22, T["colorTextHeading"], STRONG)}">{v}</td></tr>'
+        for i, (k, v) in enumerate(rows)), 'margin:12px 0 0 0;')
+
+
+def card_grid(items, top=12, widths=None):
+    """Facts as columns under a hairline: small secondary label over a strong value. Values wrap, so long vessel
+    names and long reference lists stay inside their column."""
+    widths = widths or [round(100 / len(items))] * len(items)
+    cells = ''.join(
+        f'<td valign="top" width="{widths[i]}%" style="width:{widths[i]}%;padding:10px {0 if i == len(items) - 1 else 12}px 0 0;">'
+        f'<p style="margin:0;{txt(12, 20, T["colorTextSecondary"])}">{k}</p>'
+        f'<div style="margin:0;{txt(14, 22, T["colorTextHeading"], STRONG, "word-break:break-word;overflow-wrap:break-word;")}">{v}</div></td>'
+        for i, (k, v) in enumerate(items))
+    return table(f'<tr><td colspan="{len(items)}" height="1" style="height:1px;line-height:1px;font-size:1px;background:{T["colorSplit"]};">&nbsp;</td></tr>'
+                 f'<tr>{cells}</tr>', f'margin:{top}px 0 0 0;')
 
 
 def shipment_card(etd=None, eta=None):
-    return card(card_head(f'Shipment {S["shipment_id"]}', S['carrier']) + route(etd=etd, eta=eta)
-                + card_rows([('Vessel', S['vessel']), ('Containers', S['containers']), ('References', S['references'])]))
+    return card(card_title('Shipment', S['shipment_id'], carrier(S['carrier'])) + hairline('0 0 12px 0') + route(etd=etd, eta=eta)
+                + card_grid([('Vessel', S['vessel']), ('Containers', S['containers'])], widths=[60, 40])
+                + card_grid([('References', ', '.join(f'<span style="white-space:nowrap;">{r.strip()}</span>' for r in S['references'].split(',')))], top=10))
 
 
 def rates_card():
     return card(card_head(f'Request {S["request_ref"]}', f'from {S["rate_from"]}') + route()
-                + card_rows([('Commodity', S['commodity']), ('Containers', S['containers'])]))
+                + card_grid([('Commodity', S['commodity']), ('Containers', S['containers'])], widths=[58, 42]))
 
 
 def invoice_card():
     return card(card_head(f'Invoice {S["invoice_number"]}')
                 + f'<p style="margin:0;{txt(28, 34, T["colorTextHeading"], STRONG)}">{S["invoice_amount"]}</p>'
-                + card_rows([('Invoice date', S['invoice_date']), ('Due date', S['due_date'])]))
+                + card_grid([('Invoice date', S['invoice_date']), ('Due date', S['due_date'])]))
 
 
 def quote(author, time, text):
     """Message preview (antd Comment-like): who and when, then the text on a filled block."""
     return table(
-        f'<tr><td class="panel" style="background:{T["colorFillQuaternary"]};border-radius:{T["borderRadiusLG"]}px;padding:20px 24px;">'
+        f'<tr><td class="panel" style="background:{T["colorFillQuaternary"]};border:1px solid {T["colorBorderSecondary"]};border-radius:{T["borderRadiusLG"]}px;padding:20px 24px;">'
         f'<p style="margin:0 0 8px 0;{txt(13, 20, T["colorTextSecondary"])}"><span style="color:{T["colorTextHeading"]};font-weight:{STRONG};">{author}</span>&nbsp;&nbsp;&nbsp;{time}</p>'
         f'<p style="margin:0;{txt(15, 24, T["colorTextBody"])}">{text}</p></td></tr>', 'margin:4px 0 28px 0;')
 
@@ -279,7 +325,7 @@ def comment(text, author='Comment from Skypace'):
 def code_box(code):
     """One-time code: large, spaced digits on a filled tile."""
     return table(
-        f'<tr><td align="center" style="background:{T["colorFillTertiary"]};border-radius:{T["borderRadiusLG"]}px;padding:20px;'
+        f'<tr><td align="center" style="background:{T["colorFillTertiary"]};border:1px solid {T["colorBorderSecondary"]};border-radius:{T["borderRadiusLG"]}px;padding:20px;'
         f'{txt(32, 40, T["colorTextHeading"], STRONG, "text-align:center;")}">{code}</td></tr>', 'margin:4px 0 20px 0;')
 
 
@@ -313,10 +359,10 @@ def hero(icon, title, divider=True):
     """Centered icon tile + headline. The tile is baked into the PNG (light and dark versions), so it survives
     Gmail's own dark-mode recoloring. Long letters get a hairline before the body; invites just get air."""
     tile = img(f'tile-{icon}.png', 64, 64, '', 'margin:0 auto 24px auto;', dark=f'tile-{icon}-dark.png')
-    return f'''<tr><td class="px hero" align="center" style="padding:48px {PAD}px 0 {PAD}px;text-align:center;">
+    return f'''<tr><td class="px hero" align="center" style="padding:{PAD}px {PAD}px 0 {PAD}px;text-align:center;">
   {tile}
   <h1 class="h1" style="margin:0 auto;max-width:480px;text-align:center;{txt(32, 40, T["colorTextHeading"], STRONG)}">{title}</h1>
-  {hairline('36px 0 36px 0') if divider else '<div style="height:16px;line-height:16px;font-size:16px;">&nbsp;</div>'}
+  {hairline('24px 0 24px 0') if divider else '<div style="height:16px;line-height:16px;font-size:16px;">&nbsp;</div>'}
 </td></tr>'''
 
 
@@ -324,25 +370,38 @@ def content(html):
     return f'<tr><td class="px" style="padding:0 {PAD}px 0 {PAD}px;">{html}</td></tr>'
 
 
-def help_section():
-    """Quiet help box (antd Card, filled): who to call and when, plus a contact link. No sign-off — like most product emails."""
-    help_box = table(
-        f'<tr><td class="panel" style="background:{T["colorFillQuaternary"]};border-radius:{T["borderRadiusLG"]}px;padding:18px 20px;">'
+def help_box(title, lines, btn_label, btn_href):
+    """Filled box with a border (antd Card, skypace-concept): title, small secondary lines and an outlined
+    small button (antd Button default) on the right. On mobile the button drops under the text.
+    Used by the help section here and by the contacts block of the production emails."""
+    r = T['borderRadius']
+    btn = (f'<a href="{btn_href}" target="_blank" class="help-btn" style="display:inline-block;background:{T["colorBgContainer"]};'
+           f'border:1px solid {T["colorBorder"]};border-radius:{r}px;padding:5px 16px;'
+           f'{txt(14, 22, T["colorTextHeading"], 400, "text-decoration:none;white-space:nowrap;")}">{btn_label}</a>')
+    sub = txt(12, 20, T['colorTextSecondary'])
+    body = ''.join(f'<p style="margin:0;{sub}">{l}</p>' for l in lines)
+    return table(
+        f'<tr><td class="panel" style="background:{T["colorFillQuaternary"]};border:1px solid {T["colorBorderSecondary"]};border-radius:{T["borderRadiusLG"]}px;padding:16px 20px;">'
         + table(
             f'<tr><td class="stack" valign="middle" align="left" style="text-align:left;">'
-            f'<p style="margin:0 0 2px 0;{txt(14, 20, T["colorTextHeading"], STRONG)}">Need help?</p>'
-            f'<p style="margin:0;{txt(13, 20, T["colorTextSecondary"])}">Call <a href="{C["phone_href"]}" style="color:{T["colorTextSecondary"]};text-decoration:none;white-space:nowrap;">{C["phone"]}</a>, {C["hours"]}</p></td>'
-            f'<td class="stack" valign="middle" align="right" style="text-align:right;white-space:nowrap;padding-left:16px;">'
-            f'<a href="{C["contact"]}" style="{txt(14, 20, T["colorTextHeading"], STRONG, "text-decoration:none;")}">Contact us&nbsp;&rarr;</a></td></tr>')
+            f'<p style="margin:0 0 2px 0;{txt(14, 22, T["colorTextHeading"], STRONG)}">{title}</p>{body}</td>'
+            f'<td class="stack" valign="middle" align="right" style="text-align:right;white-space:nowrap;padding-left:16px;">{btn}</td></tr>')
         + '</td></tr>')
-    return f'''<tr><td class="px" style="padding:36px {PAD}px {PAD}px {PAD}px;">
-  {help_box}
+
+
+def help_section():
+    """Help box: who to call and when, plus a button to the contact page. No sign-off — like most product emails."""
+    phone = f'<a href="{C["phone_href"]}" style="color:{T["colorTextSecondary"]};text-decoration:none;white-space:nowrap;">{C["phone"]}</a>'
+    box = help_box('Need help?', [f'Call {phone}, {C["hours"]}'], 'Contact us', C['contact'])
+    return f'''<tr><td class="px" style="padding:24px {PAD}px {PAD}px {PAD}px;">
+  {box}
 </td></tr>'''
 
-
-SOCIAL = [('LinkedIn', 'social-linkedin.png', 'https://www.linkedin.com/company/skypaceinc/'),
-          ('Instagram', 'social-instagram.png', 'https://www.instagram.com/skypaceusa/'),
-          ('skypace.com', 'social-web.png', 'https://skypace.com')]
+SOCIAL = [
+    ('LinkedIn', 'social-linkedin.png', 'https://www.linkedin.com/company/skypaceinc/'),
+    ('Instagram', 'social-instagram.png', 'https://www.instagram.com/skypaceusa/'),
+    ('skypace.com', 'social-web.png', 'https://skypace.com'),
+]
 FOOTER_LINKS = [('Platform', 'https://skypace.com/platform'), ('FAQs', 'https://skypace.com/faqs'),
                 ('Contact us', 'https://skypace.com/contact'), ('Privacy', 'https://skypace.com/privacy'),
                 ('Terms of use', 'https://skypace.com/terms-of-use')]
@@ -370,7 +429,7 @@ MOBILE_CSS = """
     .px { padding-left:24px !important; padding-right:24px !important; }
     .h1 { font-size:24px !important; line-height:32px !important; }
     .panel { padding:16px !important; }
-    .hero { padding-top:36px !important; }
+    .hero { padding-top:24px !important; }
     .stack { display:block !important; width:100% !important; text-align:left !important; padding:0 !important; }
     .stack + .stack { padding-top:10px !important; }
     .es-button-border { display:block !important; }
@@ -423,7 +482,7 @@ def finalize(html):
     return html[:body_start].replace('/*DARK*/', dark_css(used)) + body
 
 
-def shell(title, preheader, rows):
+def shell(title, preheader, rows, foot=None):
     """Stripo-style document: XHTML skeleton, es-wrapper-color + v:background, fluid 600px content table."""
     bg = T['colorBgLayout']
     return finalize(f'''<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -466,10 +525,10 @@ def shell(title, preheader, rows):
 <!--[if mso]><table role="none" width="{CARD_W}" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td><![endif]-->
 <table role="none" width="100%" cellpadding="0" cellspacing="0" border="0" class="es-content-body" style="mso-table-lspace:0pt;mso-table-rspace:0pt;border-collapse:separate;max-width:{CARD_W}px;">
 {header()}
-<tr><td class="card" bgcolor="{T["colorBgContainer"]}" style="background:{T["colorBgContainer"]};border-radius:{T["borderRadiusLG"]}px;">
+<tr><td class="card" bgcolor="{T["colorBgContainer"]}" style="background:{T["colorBgContainer"]};border:1px solid {T["colorBorderSecondary"]};border-radius:{T["borderRadiusLG"]}px;">
 {table(rows)}
 </td></tr>
-{footer()}
+{footer() if foot is None else foot}
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr>

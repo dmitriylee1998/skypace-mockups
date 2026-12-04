@@ -325,6 +325,8 @@ table, .ant-table-wrapper, .ant-table, .ant-table-container, .ant-table-content,
   box-shadow:none !important;
   text-shadow:none !important;
 }
+/* Date picker popup floats over white cards: keep the antd popup shadow so it does not blend in */
+.ant-picker-dropdown .ant-picker-panel-container { box-shadow:var(--ant-box-shadow-secondary) !important; }
 :where(button, a, input, textarea, select, [tabindex]):focus-visible {
   outline:2px solid var(--ds-primary-border);
   outline-offset:2px;

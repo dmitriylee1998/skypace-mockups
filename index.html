@@ -1301,10 +1301,9 @@
   .do-light { font-weight: 400; color: var(--ds-text-secondary); }
   .do-strong { font-weight: 600; }
   /* overview cards: antd fill tokens, hover like antd text/list items */
-  .dog-ov-card.ant-card { box-shadow: none; background: var(--ant-color-fill-tertiary); transition: background var(--ant-motion-duration-mid); }
-  .dog-ov-card.ant-card:hover { background: var(--ant-color-fill-secondary); }
-  .dog-ov-card.ant-card.on { background: var(--ant-color-primary-bg); }
-  .dog-ov-card.ant-card.on:hover { background: var(--ant-color-primary-bg-hover); }
+  /* KPI tiles (Figma 9444:292148): gray/1, the chosen one (filtering the list) gray/2 */
+  .dog-ov-card.ant-card { box-shadow: none; background: var(--ds-gray-1); transition: background var(--ant-motion-duration-mid); }
+  .dog-ov-card.ant-card:hover, .dog-ov-card.ant-card.on { background: var(--ds-gray-2); }
   .dog-table .ant-table-tbody > tr > td, .dog-table .ant-table-thead > tr > th { white-space: nowrap; }
   .dog-table .ant-table-tbody > tr > td, .dog-table .ant-table-thead > tr > th { padding-inline: var(--ds-space-sm); }
   .do-grow { flex: 1; }
@@ -1629,6 +1628,15 @@
   .do-mail-foot { margin-top: var(--ds-space-md); font-size: 11px; line-height: 16px; color: var(--ds-muted); }
   .do-row-link { font-size: var(--ds-font-size-sm); line-height: 20px; color: var(--link); text-decoration: underline; cursor: pointer; }
   .do-row-link.warn { color: var(--ant-color-warning-text-active); }
+  /* Next action notes: gray with a gray alert icon; needing attention: the same with a yellow icon and text colour, underlined link */
+  .do-note { all: unset; display: inline-flex; align-items: center; gap: var(--ds-space-xxs); font-size: var(--ds-font-size-sm); line-height: 20px; color: var(--ds-text-secondary); }
+  .do-note .anticon { font-size: var(--ds-font-size-sm); flex: none; }
+  /* clickable notes (alert, dispatch deadline): dark text and the shared chevron; the text turns link-coloured on hover */
+  .do-note.action { color: var(--ant-color-text); cursor: pointer; }
+  .do-note.action .do-note-arrow { margin-inline-start: calc(-1 * var(--ds-space-xxs)); transition: transform var(--ant-motion-duration-mid); }
+  .do-note.action:hover .do-note-txt { color: var(--link); }
+  .do-note.action:hover .do-note-arrow { transform: translateX(2px); }
+  .do-note:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--ds-radius-sm); }
   .do-cell .do-warn-link { font-size: var(--ds-font-size-sm); line-height: 20px; }
   .do-cell .do-warn-link .anticon { display: none; }
   .do-cell .muted { color: var(--ant-color-text-quaternary); }
@@ -1882,13 +1890,14 @@
   .ip-ic { font-size: var(--ds-font-size-lg); color: var(--ds-muted); }
   .ip-ic.warn { color: var(--ds-warning); }
   .ip-steps { display: flex; flex-direction: column; }
-  .ip-step + .ip-step { border-top: 1px solid var(--split); }
-  .ip-step-head { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; grid-template-columns: 20px minmax(160px, 1.3fr) 56px minmax(80px, .8fr) minmax(0, 1.6fr); align-items: center; gap: var(--ds-space-sm); padding: var(--ds-space-sm) var(--ds-space-xs); border-radius: var(--ds-radius-lg); }
+  /* Milestones (Figma 9362:6619): a line under every step; status | name + note | count | bar 160 */
+  .ip-step { border-bottom: 1px solid var(--split); }
+  .ip-step-head { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; grid-template-columns: var(--ds-font-size-lg) minmax(0, 1fr) auto 160px; align-items: center; gap: var(--ds-space-sm); padding: var(--ds-space-xs) 0; border-radius: var(--ds-radius-lg); }
   .ip-step-head:hover { background: var(--gray-1); }
   .ip-step-head:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
   .ip-step-name { font-weight: 400; }
-  .ip-step-count { font-variant-numeric: tabular-nums; color: var(--ds-text-secondary); }
-  .ip-step-bar.ant-progress { margin: 0; }
+  .ip-step-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ip-step-bar.ant-progress { margin: 0; padding-inline-end: var(--ds-space-xs); }
   .ip-step-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ip-step-note.ok { color: var(--ant-color-success-text-active); }
   .ip-step-dot { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ds-primary); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: var(--ds-surface); }
@@ -1938,9 +1947,9 @@
   @media (max-width: 900px) {
     .ip-cols .do-side { grid-template-columns: minmax(0, 1fr); }
     .ip-places { grid-template-columns: minmax(0, 1fr); }
-    .ip-step-head { grid-template-columns: 20px minmax(0, 1fr) auto; row-gap: var(--ds-space-xxs); }
+    .ip-step-head { grid-template-columns: var(--ds-font-size-lg) minmax(0, 1fr) auto; row-gap: var(--ds-space-xxs); }
     .ip-step-bar { grid-column: 2 / 4; grid-row: 2; }
-    .ip-step-note { grid-column: 2 / 4; grid-row: 3; white-space: normal; }
+    .ip-step-note { white-space: normal; }
     .ip-step-body { padding-left: var(--ds-space-xs); }
   }
   @media (max-width: 600px) { .ip-tiles { grid-template-columns: minmax(0, 1fr); } }
@@ -2002,7 +2011,7 @@
 
 </style>
 <script src="design-system/theme.js?v=20261109-sub"></script>
-<link rel="stylesheet" href="design-system/system.css?v=20261119-iconprimary" />
+<link rel="stylesheet" href="design-system/system.css?v=20261201-pickershadow" />
 </head>
 <body>
 <div id="root"></div>
@@ -2030,7 +2039,7 @@ Tag.CheckableTag = AntTag.CheckableTag;
 // problems — red, needs attention — gold, moving — blue, done — green, everything else — primary
 const statTone = (label = '') => {
   const t = String(label).toLowerCase();
-  if (/overdue|missing|action required|exception|delay|reject/.test(t)) return TOKEN.colorError;
+  if (/overdue|missing|action required|problem|exception|delay|reject/.test(t)) return TOKEN.colorError;
   if (/transit|moving|progress|on the way/.test(t)) return TOKEN.blue6; // blue, as the In transit tag (theme colorInfo is the brand indigo)
   if (/soon|today|pending|to dispatch|to confirm|free day|unassigned|attention|due|unread|important/.test(t)) return TOKEN.colorWarning;
   if (/complet|done|gated|paid|returned/.test(t)) return TOKEN.colorSuccess;
@@ -3617,6 +3626,10 @@ function ContainerCard({ status, c, open, onToggle, variant, editing, setEditing
     </div>
   );
 }
+// Vessel dates are shared by every container on the vessel: say so inside the picker
+const VesselDateNote = ({ vessel }) => (
+  <Alert type="warning" showIcon title={`Applies to all containers on ${vessel}`} style={{ marginBlock: TOKEN.marginXS }} />
+);
 // Route details list: locations with their events (shared by operator and customer cards)
 function RouteList({ cols = 'rt-cols', editing, alerts, leg, route: given }) {
   // leg filter (customer tabs): keep a location's events of that leg; locations without them drop out
@@ -3637,8 +3650,8 @@ function RouteList({ cols = 'rt-cols', editing, alerts, leg, route: given }) {
                 <div><div>{e.name}</div>{e.vessel && <Typography.Text type="secondary" style={{ display: 'block', fontSize: TOKEN.fontSizeSM }}>{e.vessel}</Typography.Text>}</div>
                 {editing
                   ? <>
-                      <DP showTime={{ format: 'HH:mm' }} format={RT_FMT} placeholder="Select date" defaultValue={e.est ? dayjs(e.est) : undefined} disabled={!!e.vessel} />
-                      <DP showTime={{ format: 'HH:mm' }} format={RT_FMT} placeholder="Select date" defaultValue={e.act ? dayjs(e.act) : undefined} status={rtMissing(e) ? 'warning' : undefined} disabled={!!e.vessel} />
+                      <DP showTime={{ format: 'HH:mm' }} format={RT_FMT} placeholder="Select date" defaultValue={e.est ? dayjs(e.est) : undefined} renderExtraFooter={e.vessel ? () => <VesselDateNote vessel={e.vessel} /> : undefined}  />
+                      <DP showTime={{ format: 'HH:mm' }} format={RT_FMT} placeholder="Select date" defaultValue={e.act ? dayjs(e.act) : undefined} renderExtraFooter={e.vessel ? () => <VesselDateNote vessel={e.vessel} /> : undefined} status={rtMissing(e) ? 'warning' : undefined}  />
                     </>
                   : (e.act || e.est) ? (alerts && rtMissing(e)
                       ? <Tooltip title="Planned date has passed. Add the actual date"><Typography.Text type="warning"><Flex align="center" gap={TOKEN.marginXS}>{dayjs(e.est).format(RT_FMT)}<I.ExclamationCircleOutlined /></Flex></Typography.Text></Tooltip>
@@ -4394,14 +4407,15 @@ const chipText = (k, v) => {
   const o = (k.props.options || []).map((x) => (typeof x === 'object' ? x : { value: x, label: x })).find((x) => x.value === v);
   return o ? o.label : v;
 };
-function FilterChips({ filters, onClear, style }) {
+// extra: chips that are not column filters (e.g. the chosen KPI on Dispatches), shown first
+function FilterChips({ filters, onClear, style, extra = [] }) {
   const kids = flatKids(filters).filter((k) => k && FILTER_ITEMS.includes(k.type) && k.props.value && (k.props.value.length || k.props.value.isValid));
-  if (!kids.length) return null;
-  const chips = kids.flatMap((k) => {
+  if (!kids.length && !extra.length) return null;
+  const chips = [...extra, ...kids.flatMap((k) => {
     const v = k.props.value;
     if (k.type === FilterDate) return [{ key: k.props.label, text: `${k.props.label}: ${chipText(k, v)}`, close: () => k.props.onChange(undefined) }];
     return v.map((x) => ({ key: `${k.props.label}-${x}`, text: `${k.props.label}: ${chipText(k, x)}`, close: () => { const nv = v.filter((y) => y !== x); k.props.onChange(nv.length ? nv : undefined); } }));
-  });
+  })];
   return <Flex wrap align="center" gap={TOKEN.marginXS} style={style}>
     {chips.map((c) => <Tag key={c.key} closable onClose={(e) => { e.preventDefault(); c.close(); }} style={{ marginInlineEnd: 0 }}>{c.text}</Tag>)}
     {onClear && <Button type="link" size="small" style={{ paddingInline: 0 }} onClick={onClear}>Clear all</Button>}
@@ -7016,7 +7030,7 @@ function EmailField({ form, autoFocus, label = 'Email', placeholder }) {
 }
 
 /* The form column: switches between the five screens */
-function AuthFlow({ step, setStep, onDone, inModal, intro }) {
+function AuthFlow({ step, setStep, onDone, inModal, intro, note }) {
   const [form] = Form.useForm();
   const [email, setEmailState] = useState(() => store.get('skypace.pendingEmail', ''));
   const setEmail = (v) => { setEmailState(v); store.set('skypace.pendingEmail', v); };
@@ -7133,6 +7147,15 @@ function AuthFlow({ step, setStep, onDone, inModal, intro }) {
           </div>
         </>}
 
+        {note && (step === 'sign-in' || step === 'sign-up') && (
+          <>
+            <Divider style={{ margin: `${TOKEN.marginXS}px 0 0` }} />
+            <Typography.Text type="secondary" style={{ display: 'block', textAlign: 'center', fontSize: TOKEN.fontSizeSM, lineHeight: TOKEN.lineHeightSM }}>
+              <I.SafetyCertificateOutlined style={{ color: TOKEN.colorTextTertiary, marginInlineEnd: TOKEN.marginXXS }} />{note}
+            </Typography.Text>
+          </>
+        )}
+
         {step === 'verify' && (
           <div className="auth-verify">
             <span className="auth-env"><img src="assets/auth-envelope.svg" width="40" height="40" alt="" /></span>
@@ -7188,19 +7211,20 @@ function AuthPage({ step }) {
 
 /* Intro copy for the modal, by what opened it */
 const AUTH_INTRO = {
-  limit: ['You’ve used all 5 free searches', 'Free searches are limited to 5. Create a free account to keep searching, save quotes and book shipments.'],
+  limit: ['All 5 free searches used today', 'Sign in or create a free account to keep searching rates with no limits', 'Request limits help protect our rates from automated scrapers'],
   book: ['Sign in to book this rate', 'Booking requests are sent from your Skypace account so you can track them until they’re confirmed.'],
   signup: ['Create your Skypace account', 'Search rates, book and track shipments in one place.'],
   login: ['Welcome back', 'Sign in to continue to Skypace.'],
 };
 // Compact modal from Figma (384px): intro title on sign in / sign up, same steps as the pages
 function AuthModal({ reason, onClose, query, initialStep }) {
-  const [step, setStep] = useState(initialStep || (reason === 'login' ? 'sign-in' : 'sign-up'));
+  const [step, setStep] = useState(initialStep || (reason === 'login' || reason === 'limit' ? 'sign-in' : 'sign-up'));
   if (!reason) return null;
+  const intro = AUTH_INTRO[reason] || AUTH_INTRO.signup;
   const done = () => { onClose(); go(query ? `/quote-shipments?${encodeQuery(query)}` : '/overview'); };
   return (
     <Modal open onCancel={onClose} footer={null} width={384} centered destroyOnHidden className="auth-modal" rootClassName="auth-modal-root">
-      <AuthFlow step={step} setStep={setStep} onDone={done} inModal intro={AUTH_INTRO[reason] || AUTH_INTRO.signup} />
+      <AuthFlow step={step} setStep={setStep} onDone={done} inModal intro={intro} note={intro[2]} />
     </Modal>
   );
 }
@@ -9595,6 +9619,20 @@ const DoDeadline = ({ title, sub }) => <div className="do-deadline"><span classN
 const DoWarnLink = ({ children, onClick }) => (
   <button type="button" className="do-warn-link" onClick={(e) => { e.stopPropagation(); onClick(); }}><I.ExclamationCircleOutlined />{children}</button>
 );
+// the line under Next action: gray with a clock (a fact or time), a yellow alert (needs attention) or a blue send icon
+// (the dispatch deadline link)
+// the line under Next action: gray with a clock (a fact or time); clickable ones — a yellow alert (needs attention) or the
+// dispatch deadline (calendar) — are dark text with the shared chevron (link colour) at the end
+const DoNote = ({ alert, link, onClick, children }) => {
+  const { token } = antd.theme.useToken();
+  const icon = alert ? <I.ExclamationCircleFilled style={{ color: token.colorWarning }} />
+    : link ? <I.CalendarOutlined style={{ color: token.colorLink }} />
+    : <I.ClockCircleOutlined style={{ color: token.colorTextTertiary }} />;
+  if (!onClick) return <span className="do-note">{icon}<span>{children}</span></span>;
+  return <button type="button" className="do-note action" onClick={(e) => { e.stopPropagation(); onClick(); }}>
+    {icon}<span className="do-note-txt">{children}</span><ChevronIcon className="do-note-arrow" style={{ fontSize: token.fontSize, color: token.colorLink }} />
+  </button>;
+};
 // a drawer to open right after navigating to an order (from a list warning)
 let doPendingDrawer = null;
 const DoDue = ({ label, date, badge, action, warn, onWarn }) => (
@@ -11217,9 +11255,9 @@ function LegacyDispatchOrdersPage({ f }) {
   const openWith = (r, drawer) => { doPendingDrawer = drawer; open(r.id); };
   const sub = (r) => {
     const x = r.sub; if (!x) return null;
-    if (x.kind === 'missing') return <DoWarnLink onClick={() => openWith(r, x.open)}>{x.text}</DoWarnLink>;
-    if (x.kind === 'muted') return <span className="do-sub">{x.text}</span>;
-    return <a className={'do-row-link' + (x.kind === 'warn-link' ? ' warn' : '')} onClick={(e) => { e.stopPropagation(); openWith(r, x.open); }}>{x.text}</a>;
+    if (x.kind === 'muted') return <DoNote>{x.text}</DoNote>;
+    if (x.kind === 'missing' || x.kind === 'warn-link') return <DoNote alert onClick={() => openWith(r, x.open)}>{x.text}</DoNote>;
+    return <DoNote link onClick={() => openWith(r, x.open)}>{x.text}</DoNote>;
   };
   const cols = [
     { title: 'DO ID', dataIndex: 'id', width: 112, render: (v, r) => <div className="do-cell"><a href={href(`${DISPATCH_PATH}/${v}`)} onClick={(e) => e.stopPropagation()}>{v}</a></div> },
@@ -11325,10 +11363,17 @@ function dogRows(list) {
 }
 // To dispatch / To confirm sub-title: only the overdue count
 const dogN = (n) => `${n} DO${n === 1 ? '' : 's'}`;
+// "Next due: May, 13 (3 DOs)" and the overdue count (Figma KPI · To dispatch / To confirm)
 function dogDueSub(rows, empty) {
   if (!rows.length) return [{ text: empty }];
-  const overdue = rows.filter((r) => dayjs(r.due).isBefore(DOG_NOW.startOf('day'))).length;
-  return overdue ? [{ text: `${overdue} overdue`, tone: 'err' }] : [];
+  const start = DOG_NOW.startOf('day');
+  const dues = rows.map((r) => r.due && dayjs(r.due)).filter((d) => d && d.isValid());
+  const overdue = dues.filter((d) => d.isBefore(start)).length;
+  const ahead = dues.filter((d) => !d.isBefore(start)).sort((a, b) => a.valueOf() - b.valueOf());
+  const out = [];
+  if (ahead.length) { const n = ahead.filter((d) => d.isSame(ahead[0], 'day')).length; out.push({ text: `Next due: ${ahead[0].format('MMM, D')} (${n} DO${n > 1 ? 's' : ''})` }); }
+  if (overdue) out.push({ text: `${overdue} overdue`, tone: 'err' });
+  return out;
 }
 
 
@@ -11367,7 +11412,7 @@ function DoConflict({ r, open }) {
           <Button size="small" type="text" onClick={() => open(r, 'access')}>Loading method</Button>
         </Flex>
       </Flex>}>
-      <a className="do-row-link warn" onClick={(e) => e.stopPropagation()}>{c.title}</a>
+      <span onClick={(e) => e.stopPropagation()}><DoNote alert onClick={() => {}}>{c.title}</DoNote></span>
     </Popover>
   );
 }
@@ -11435,17 +11480,20 @@ function DispatchesAllPage({shipment=false,movement}) {
   const [sel, setSel] = useState([]);
   const [bulk, setBulk] = useState(false);
   const [together, setTogether] = useState(false);
+  const [limit, setLimit] = useState(10);
+  const moreRef = React.useRef(null);
+  const [reloading, setReloading] = useState(false);
   const [msgApi, msgCtx] = message.useMessage();
   const rows = dogRows(list).filter(r=>!shipment||r.own).map(r=>movement==='import'?{...r,type:'Import'}:r)
     .map((r, i) => ({ ...r, doId: doNo(r.id), stLabel: r.stLabel || (r.st === 'progress' ? 'Picked up at site' : DO_STATUS_LABEL[r.st]), weight: r.own ? r.weight : 12000 + (i % 5) * 1750, as: r.as || dogAt(r.next) }));
   const today = DOG_NOW.format('YYYY-MM-DD');
   const active = (r) => r.st !== 'completed';
   const KPIS = [
-    { key: 'action', title: 'Action required', icon: <I.ExclamationCircleOutlined />, test: (r) => r.attention, note: 'Missing events and exceptions' },
+    { key: 'action', title: 'Problems', icon: <I.ExclamationCircleOutlined />, test: (r) => r.attention, note: 'Missing events and exceptions' },
     { key: 'dispatch', title: 'To dispatch', icon: <I.SendOutlined />, test: (r) => r.st === 'draft', sub: (xs) => dogDueSub(xs, 'Nothing unassigned') },
     { key: 'confirm', title: 'To confirm', icon: <I.CheckCircleOutlined />, test: (r) => r.st === 'dispatched', sub: (xs) => dogDueSub(xs, 'All confirmed') },
-    { key: 'moving', title: 'Moving today', icon: <I.TruckOutlined />, test: (r) => r.move === today, note: 'Pickups, drops, returns' },
-    { key: 'lfd', title: 'Last free day', icon: <I.FieldTimeOutlined />, test: (r) => active(r) && r.lfd && r.lfd <= today, note: 'Free time ends today' },
+    { key: 'moving', title: 'Moving today', icon: <I.CarOutlined />, test: (r) => r.move === today, note: 'Pickups, drops, returns' },
+    { key: 'lfd', title: 'Last free day', icon: <I.ClockCircleOutlined />, test: (r) => active(r) && r.lfd === today, note: 'Free time ends today' },
   ];
   const kpiTest = KPIS.find((k) => k.key === kpi)?.test || (() => true);
   const inTab = (r, k) => k === 'all' || (k === 'attention' ? r.attention : r.st === k);
@@ -11463,10 +11511,9 @@ function DispatchesAllPage({shipment=false,movement}) {
   const late = (r) => r.due && dayjs(r.due).isBefore(DOG_NOW.add(4, 'hour'));
   const sub = (r) => {
     const x = r.sub; if (!x) return null;
-    if (x.kind === 'missing') return <DoWarnLink onClick={() => open(r, x.open)}>{x.text}</DoWarnLink>;
-    if (x.kind === 'muted' || (x.kind === 'due' && !late(r))) return <span className="do-sub">{x.text}</span>;
-    if (x.kind === 'due') return <a className="do-row-link warn" onClick={(e) => { e.stopPropagation(); open(r); }}>{x.text}</a>;
-    return <a className={'do-row-link' + (x.kind === 'warn-link' ? ' warn' : '')} onClick={(e) => { e.stopPropagation(); open(r, x.open); }}>{x.text}</a>;
+    if (x.kind === 'muted' || (x.kind === 'due' && !late(r))) return <DoNote>{x.text}</DoNote>;
+    if (x.kind === 'missing' || x.kind === 'due' || x.kind === 'warn-link') return <DoNote alert onClick={() => open(r, x.open)}>{x.text}</DoNote>;
+    return <DoNote link onClick={() => open(r, x.open)}>{x.text}</DoNote>;
   };
   const kg = (v) => (v ? `${Number(v).toLocaleString('en-US')} kg` : null);
   const cols = [
@@ -11475,36 +11522,44 @@ function DispatchesAllPage({shipment=false,movement}) {
     { title: 'Container', key: 'c', sorter: (a, b) => a.container.localeCompare(b.container), render: (_, r) => <div className="do-cell"><span className={r.bold ? undefined : 'muted'}>{r.container}</span><span className="do-sub">{r.containerSub}</span></div> },
     { title: 'Load/Unload', dataIndex: 'load', sorter: (a, b) => a.load.localeCompare(b.load), render: (v) => <div className="do-cell"><span>{v}</span></div> },
     { title: 'Type', dataIndex: 'type', sorter: (a, b) => a.type.localeCompare(b.type) },
-    { title: 'Next action', key: 'n', sorter: (a, b) => (a.as ? a.as.valueOf() : Infinity) - (b.as ? b.as.valueOf() : Infinity), render: (_, r) => <div className="do-cell">
-      {r.nextLink ? <a onClick={(e) => { e.stopPropagation(); open(r); }}>{r.next}</a> : <span>{r.next}</span>}{sub(r)}{r.conflict && <DoConflict r={r} open={open} />}</div> },
+    { title: shipment ? 'Next step' : 'Next action', key: 'n', sorter: (a, b) => (a.as ? a.as.valueOf() : Infinity) - (b.as ? b.as.valueOf() : Infinity), render: (_, r) => <div className="do-cell">
+      <span>{r.next}</span>{sub(r)}{r.conflict && <DoConflict r={r} open={open} />}</div> },
     { title: 'Customer', dataIndex: 'customer', width: 110, sorter: (a, b) => a.customer.localeCompare(b.customer) },
-    { title: 'Carrier', dataIndex: 'carrier', width: 140, sorter: (a, b) => a.carrier.localeCompare(b.carrier) },
+    { title: shipment ? 'Drayage carrier' : 'Carrier', dataIndex: 'carrier', width: 140, sorter: (a, b) => a.carrier.localeCompare(b.carrier) },
     { title: 'Cargo weight', dataIndex: 'weight', width: 120, sorter: (a, b) => (a.weight || 0) - (b.weight || 0), render: (v) => (v ? kg(v) : <Text type="warning">Missing</Text>) },
     { title: 'Status', key: 'st', filterKey: 'stLabel', width: 120, sorter: (a, b) => a.stLabel.localeCompare(b.stLabel), render: (_, r) => <DoStatusTag st={r.st} label={r.stLabel} /> },
   ];
   // the shipment's own list (spec 1.1): DO ID · Container · Next action · Carrier · Cargo weight · Status
   const shown_cols = shipment ? cols.filter((c) => !['shipment', 'load', 'type', 'customer'].includes(c.dataIndex)) : cols;
   const cf = useColumnFilters(shown_cols.filter((c) => !shipment || c.dataIndex === 'carrier' || c.key === 'st'), shown);
+  const total = cf.shown.length, showing = Math.min(limit, total);
+  // infinite scroll: next 10 rows when the footer comes into view
+  useEffect(() => {
+    const el = moreRef.current; if (!el || showing >= total) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setLimit((n) => n + 10); }, { rootMargin: '0px 0px 120px 0px' });
+    io.observe(el); return () => io.disconnect();
+  }, [showing, total]);
+  const reload = () => { setReloading(true); setTimeout(() => { setReloading(false); msgApi.success('Dispatch orders updated'); }, 700); };
   const selOwn = sel.filter((id) => rows.some((r) => r.id === id && r.own));
   const selDrafts = selOwn.filter((id) => rows.some((r) => r.id === id && r.st === 'draft'));
   const tabs = DO_TABS.map(([k, l]) => [k, l, rows.filter((r) => inTab(r, k) && kpiTest(r)).length]).filter(([k, , n]) => k === 'all' || n > 0);
   return (
     <div className="page-stack">
       {msgCtx}
-      <Card variant="borderless" styles={{ body: { padding: token.padding } }}>
-        <Row gutter={[token.marginSM, token.marginSM]}>
+      <Card variant="borderless" styles={{ body: { padding: `${token.paddingSM}px ${token.padding}px` } }}>
+        <Row gutter={[token.marginXS, token.marginXS]} wrap={false}>
           {KPIS.map((k) => {
             const xs = rows.filter(k.test); const on = kpi === k.key; const toggle = () => setKpi(on ? null : k.key);
             return (
-              <Col key={k.key} flex="1 1 200px">
+              <Col key={k.key} flex="1 1 0" style={{ minWidth: 0 }}>
                 <Card size="small" variant="borderless" className={'dog-ov-card' + (on ? ' on' : '')} role="button" tabIndex={0} aria-pressed={on} onClick={toggle} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle())}
                   style={{ height: '100%', cursor: 'pointer' }} styles={{ body: { padding: `${token.paddingSM}px ${token.padding}px` } }}>
                   <Flex justify="space-between" align="center" gap={token.marginXS}>
                     <Text strong ellipsis>{k.title}</Text>
-                    <Text style={{ color: statTone(k.title) }}>{k.icon}</Text>
+                    <Text style={{ color: ['moving', 'lfd'].includes(k.key) ? token.colorTextSecondary : statTone(k.title) }}>{k.icon}</Text>
                   </Flex>
                   <Title level={3} style={{ margin: `${token.marginXXS}px 0`, color: xs.length ? undefined : token.colorTextQuaternary }}>{xs.length}</Title>
-                  {k.sub ? k.sub(xs).map((s) => (s.tone ? <Tag key={s.text} color="error" variant="outlined">{s.text}</Tag> : <Text key={s.text} type="secondary" style={{ fontSize: token.fontSizeSM }}>{s.text}</Text>))
+                  {k.sub ? <Flex align="center" gap={token.marginXS} wrap>{k.sub(xs).map((s) => (s.tone ? <Tag key={s.text} color="error" variant="outlined" style={{ marginInlineEnd: 0 }}>{s.text}</Tag> : <Text key={s.text} type="secondary" style={{ fontSize: token.fontSizeSM }}>{s.text}</Text>))}</Flex>
                     : <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>{k.note}</Text>}
                 </Card>
               </Col>
@@ -11512,19 +11567,15 @@ function DispatchesAllPage({shipment=false,movement}) {
           })}
         </Row>
       </Card>
-      <div className="card-flat tabs-card do-tabs">
-        <Tabs activeKey={tabs.some(([k]) => k === tab) ? tab : 'all'} onChange={(k) => { setTab(k); setSel([]); }} items={tabs.map(([k, l, n]) => (
-          { key: k, label: <span className="do-tab">{l}<span className={'do-tab-count' + (k === 'attention' && n ? ' warn' : k === tab ? ' on' : '')}>{n}</span></span> }))} />
-      </div>
       <section className="card-flat do-list">
         <div className="do-list-head">
-          <Input allowClear className="do-search" placeholder={shipment?'Dispatch ID, container or carrier':'Dispatch ID, container, carrier, shipment'} value={q} onChange={(e) => setQ(e.target.value)} prefix={<I.SearchOutlined className="muted" />} />
+          <Input allowClear className="do-search" placeholder={shipment?'Container, dispatch ID, carrier':'Dispatch ID, container, carrier, shipment'} value={q} onChange={(e) => setQ(e.target.value)} prefix={<I.SearchOutlined className="muted" />} />
           <Popover trigger="click" placement="bottomRight" title={<FilterTitle active={cf.count > 0} onClear={cf.clear} />} content={<FilterFields>{cf.filters}</FilterFields>}>
             <FilterButton count={cf.count} />
           </Popover>
-          {kpi && <Tag closable onClose={() => setKpi(null)}>{KPIS.find((k) => k.key === kpi).title}</Tag>}
         </div>
-        <FilterChips filters={cf.filters} onClear={cf.clear} style={{ padding: `0 ${token.padding}px ${token.paddingSM}px` }} />
+        <FilterChips filters={cf.filters} onClear={() => { cf.clear(); setKpi(null); }} style={{ padding: `0 ${token.padding}px ${token.paddingSM}px` }}
+          extra={kpi ? [{ key: 'kpi', text: KPIS.find((k) => k.key === kpi).title, close: () => setKpi(null) }] : []} />
         {/* selection bar above the table header (Figma 6354:142089) */}
         {selOwn.length > 0 && <Flex align="center" gap={token.marginSM} wrap style={{ background: 'var(--ds-gray-1)', borderTop: `${token.lineWidth}px solid ${token.colorSplit}`, borderBottom: `${token.lineWidth}px solid ${token.colorSplit}`, padding: `${token.paddingSM}px ${token.padding}px` }}>
           <Checkbox checked onChange={() => setSel([])}>{selOwn.length} selected</Checkbox>
@@ -11533,7 +11584,7 @@ function DispatchesAllPage({shipment=false,movement}) {
           <Text type="secondary" style={{ flex: 1 }}>Select a field to update for all selected dispatches</Text>
           <Button type="text" icon={<I.CloseOutlined />} onClick={() => setSel([])}>Clear</Button>
         </Flex>}
-        <DataTable rowKey="id" className="dog-table" columns={shown_cols} dataSource={cf.shown} pagination={false} scroll={{ x: shipment?1000:1250 }} locale={cf.count ? filterEmpty(cf.clear) : undefined}
+        <DataTable rowKey="id" className="dog-table" columns={shown_cols} loading={reloading} dataSource={cf.shown.slice(0, limit)} pagination={false} scroll={{ x: shipment?1000:1250 }} locale={cf.count ? filterEmpty(cf.clear) : undefined}
           rowSelection={{ selectedRowKeys: sel, onChange: setSel, columnWidth: 40 }}
           expandable={{
             columnWidth: 40,
@@ -11541,6 +11592,13 @@ function DispatchesAllPage({shipment=false,movement}) {
             expandedRowRender: (r) => <DoQuickView r={r} />,
           }}
           locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No dispatch orders here" /> }} />
+        {/* footer: shown of total + reload; more rows load on scroll */}
+        <div ref={moreRef} />
+        <Flex align="center" justify="center" style={{ position: 'sticky', bottom: 0, zIndex: 3, marginBottom: -token.paddingSM, background: token.colorBgContainer, borderTop: `${token.lineWidth}px solid ${token.colorSplit}`, borderRadius: `0 0 ${token.borderRadiusLG}px ${token.borderRadiusLG}px`, padding: `${token.paddingXS}px ${token.padding}px` }}>
+          <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>Showing {showing} of {total}</Text>
+          <Divider type="vertical" />
+          <Button type="link" size="small" icon={<I.ReloadOutlined spin={reloading} />} disabled={reloading} onClick={reload} style={{ paddingInline: 0, fontSize: token.fontSizeSM }}>Reload</Button>
+        </Flex>
       </section>
       {bulk && <DoBulkDrawer ids={selOwn} close={() => { setBulk(false); setSel([]); }} msg={msgApi} />}
       {together && (
@@ -11640,10 +11698,13 @@ function IpStep({ step, list, open, onToggle }) {
         {/* 3 states: done = green check, in progress = ring filled n/N, not started = empty gray ring */}
         {all ? <I.CheckCircleFilled style={{ color: TOKEN.colorSuccess, fontSize: TOKEN.fontSizeLG }} />
           : <Progress type="circle" size={TOKEN.fontSizeLG} percent={(n / list.length) * 100} showInfo={false} strokeWidth={14} railColor={TOKEN.colorBorder} aria-label={n ? 'In progress' : 'Not started'} />}
-        <b className="ip-step-name">{step.label}</b>
-        <span className="ip-step-count">{n} of {list.length}</span>
+        {/* Figma 9362:6619 (Milestones): the step name with its note under it, then the count and the bar */}
+        <Flex vertical style={{ minWidth: 0 }}>
+          <Typography.Text className="ip-step-name">{step.label}</Typography.Text>
+          <Typography.Text type={note.type || 'secondary'} className="ip-step-note" style={{ fontSize: TOKEN.fontSizeSM }}>{note.text}</Typography.Text>
+        </Flex>
+        <Typography.Text className="ip-step-count">{n} of {list.length}</Typography.Text>
         <Progress className="ip-step-bar" percent={(n / list.length) * 100} showInfo={false} size="small" strokeColor={all ? TOKEN.colorSuccess : undefined} />
-        <Typography.Text type={note.type} className="ip-step-note">{note.text}</Typography.Text>
       </button>
       {open && (
         <div className="ip-step-body">
@@ -11680,7 +11741,8 @@ function ipTodos(list, mode = 'export') {
     id: d.id, warn: d.deadline.warn || doNeedsAttention(d), title: `${mode === 'import' ? 'Import' : 'Export'} Container Dispatch`, sub: ipDue(ipDueAt(d.deadline.title)), cta: 'Open', onClick: () => ipOpen(d.id) }));
   list.forEach((d) => {
     const nx = ipNext(d);
-    if (nx?.row.missing) out.push({ id: d.id + '-m', warn: true, title: `Add ${IP_EVENT_NAME[nx.row.k]?.toLowerCase() || 'event'} time for ${d.id}`, sub: ipDue(nx.row.est), cta: 'Add time', onClick: () => ipOpen(d.id, `leg:${nx.leg.id}`) });
+    // Figma 9362:7209: a missing event time is already late — red clock and «Overdue …»
+    if (nx?.row.missing) out.push({ id: d.id + '-m', warn: true, overdue: true, title: `Add ${IP_EVENT_NAME[nx.row.k]?.toLowerCase() || 'event'} time for ${d.id}`, sub: ipDue(nx.row.est).replace('Due date', 'Overdue'), cta: 'Add time', onClick: () => ipOpen(d.id, `leg:${nx.leg.id}`) });
     if (d.extra === 'pending') out.push({ id: d.id + '-x', warn: true, title: `Review extra charge for ${d.id}`, sub: ipDue(), cta: 'Review', onClick: () => ipOpen(d.id, 'm:extra') });
     if (d.exception?.open) out.push({ id: d.id + '-e', warn: true, title: `Resolve seal mismatch for ${d.id}`, sub: ipDue(), cta: 'Review', onClick: () => ipOpen(d.id, 'm:resolve') });
   });
@@ -11905,10 +11967,14 @@ function IpYourPart({ list, msg, mode, empty }) {
       <section className="do-card">
         <IpHead title="To do" />
         {todos.length ? todos.map((t) => (
-          <Flex key={t.id} align="center" gap={TOKEN.marginXS} style={IP_BOX}>
+          // Figma 9362:7209: gray box 8/12, the due line in the text color with a clock: orange — due soon, gray — later, red — overdue
+          <Flex key={t.id} align="center" gap={TOKEN.marginXS} style={{ ...IP_BOX, padding: `${TOKEN.paddingXS}px ${TOKEN.paddingSM}px` }}>
             <Flex vertical flex={1} style={{ minWidth: 0 }}>
-              <Typography.Text strong>{t.title}</Typography.Text>
-              <Typography.Text type={t.warn ? 'warning' : 'secondary'} style={{ fontSize: TOKEN.fontSizeSM }}>{t.sub}</Typography.Text>
+              <Typography.Text strong ellipsis={{ tooltip: t.title }}>{t.title}</Typography.Text>
+              <Flex align="center" gap={TOKEN.marginXXS} style={{ paddingInlineStart: TOKEN.marginXXS }}>
+                <I.ClockCircleOutlined style={{ fontSize: TOKEN.fontSize, color: t.overdue ? TOKEN.colorError : t.warn ? TOKEN.colorWarning : TOKEN.colorTextSecondary }} />
+                <Typography.Text style={{ fontSize: TOKEN.fontSizeSM }}>{t.sub}</Typography.Text>
+              </Flex>
             </Flex>
             <Tooltip title={t.cta}><Button size="small" icon={<I.RightOutlined />} aria-label={`${t.cta}: ${t.title}`} onClick={t.onClick} /></Tooltip>
           </Flex>
@@ -12342,7 +12408,7 @@ function InlandPickupPage({embedded=false,mode='export'}) {
           <div className="do-cols ip-cols">
             <div className="do-main">
               <section className="do-card">
-                <IpHead title="Step by step" />
+                <IpHead title="Milestones" extra={<DoLink size="small" onClick={() => go(DISPATCH_PATH)}>View dispatch orders</DoLink>} />
                 <div className="ip-steps">
                   {IP_STEPS.map(step=>mode==='import'?{...step,label:({picked:'Full picked up',loaded:'Unloaded at receiver',gated:'Empty returned to terminal',vgm:'Delivery and container data'})[step.key]||step.label}:step).map((s) => <IpStep key={s.key} step={s} list={list} open={!!openSteps[s.key]}
                     onToggle={() => setOpenSteps(({ [s.key]: was, ...rest }) => (was ? rest : { ...rest, [s.key]: true }))} />)}
@@ -12646,7 +12712,7 @@ const SHIPMENT_SECTIONS = {
   tasks:['Tasks','ac1'], notifications:['Notifications','ac-notifications'], parties:['Shipping Parties','parties'],
   cargo:['Cargo','cargo'], documents:['Documents','docs'],
   ocean:['Ocean Transportation','ob-overview'], export:['Export Inland Pickup','ip-overview'], import:['Import Inland Delivery','import'],
-  bol:['Bills of Lading','bol'], services:['Services','services'], charges:['Cost Tracking','charges'], billing:['Billing','billing'],
+  bol:['Bills of Lading','bol'], services:['Services','services'], charges:['Cost Tracking','charges'], billing:['Billing','billing'], invoice:['Billing','billing'],
   people:['People','people'], settings:['Settings','settings'],
 };
 const SW_CARGO = [{key:'cargo-1',hs:'870810',description:'Bumpers and automotive parts',references:'PO 4F0268',pcs:99,weight:24500,volume:54,value:42000,package:'Pallets',marks:''}];
@@ -12671,7 +12737,7 @@ const SW_COLLECTIONS = {
   documents:{title:'Files',action:'Upload document',rows:[],fields:[['name','Document name'],['category','Category',['Bill of Lading','Commercial Invoice','Packing List','Booking Confirmation','Other']],['status','Status',['Draft','Approved','Pending review']],['updated','Updated']]},
   bol:{title:'Shipping documents',action:'Add Bill of Lading',rows:[],fields:[['number','B/L number'],['type','Type',['Master B/L','House B/L']],['shipper','Shipper'],['consignee','Consignee'],['status','Status',['Draft','Submitted','Released']]]},
   charges:{title:'Charges',action:'Add charge',rows:SW_CHARGES,fields:[['name','Charge'],['party','Vendor'],['category','Category',['Ocean','Origin','Destination','Inland','Other']],['quantity','Quantity','number'],['rate','Rate, USD','money'],['status','Status',['Estimated','Confirmed','Invoiced']]]},
-  receivables:{title:'Invoices',action:'Add invoice',rows:[],fields:[['number','ID'],['party','Debtor name'],['type','Type',['Invoice','Credit note']],['created','Created','date'],['due','Due date','date'],['status','Status',['Draft','Unpaid','Paid','Void']],['total','Total, USD','money'],['balance','Balance, USD','money']]},
+  receivables:{title:'Invoices',action:'Add invoice',rows:[{key:'inv-1340',number:'INV-1340',party:'1111111',type:'Invoice',created:'2026-12-01',due:'2026-12-02',status:'Unpaid',total:5,balance:5}],fields:[['number','ID'],['party','Debtor name'],['type','Type',['Invoice','Credit note']],['created','Created','date'],['due','Due date','date'],['status','Status',['Draft','Unpaid','Paid','Void']],['total','Total, USD','money'],['balance','Balance, USD','money']]},
   payables:{title:'Vendor invoices',action:'Add invoice',rows:[],fields:[['number','ID'],['party','Creditor name'],['type','Type',['Invoice','Credit note']],['created','Created','date'],['due','Due date','date'],['status','Status',['Draft','Unpaid','Paid','Void']],['total','Total, USD','money'],['balance','Balance, USD','money']]},
 };
 function ShipmentRecordForm({title,fields,initial={},onSave,onClose,upload}) {
@@ -12691,7 +12757,7 @@ function ShipmentCollection({kind}) {
   const filterFields=cfg.fields.filter(f=>Array.isArray(f[2]));
   const rows=items.filter(r=>!q||Object.values(r).some(v=>String(v).toLowerCase().includes(q.toLowerCase()))).filter(r=>Object.entries(filter).every(([k,v])=>fpick(v,r[k])));
   const save=v=>{setItems(prev=>editing.key?prev.map(r=>r.key===editing.key?{...r,...v}:r):[...prev,{...v,key:kind+'-'+Date.now()}]);setEditing(null);message.success('Saved locally');};
-  const columns=cfg.fields.map(([key,label,type],i)=>({title:label,dataIndex:key,ellipsis:true,width:i===0?undefined:type==='number'?90:type==='money'?110:key==='status'?100:140,sorter:(a,b)=>type==='number'||type==='money'?(Number(a[key])||0)-(Number(b[key])||0):String(a[key]||'').localeCompare(String(b[key]||'')),render:v=>type==='money'?money(Number(v)||0):key==='status'?<StateTag color={STATUS_COLOR[v||'Draft']||'default'}>{v||'Draft'}</StateTag>:v??'—'}));
+  const columns=cfg.fields.map(([key,label,type],i)=>({title:label,dataIndex:key,ellipsis:true,width:i===0?undefined:type==='number'?90:type==='money'?110:key==='status'?100:140,sorter:(a,b)=>type==='number'||type==='money'?(Number(a[key])||0)-(Number(b[key])||0):String(a[key]||'').localeCompare(String(b[key]||'')),render:v=>kind==='receivables'&&key==='number'&&v?<Typography.Link onClick={()=>go(SHIPMENT_PATH+'/accounting/invoices/'+v)}>{v}</Typography.Link>:type==='money'?money(Number(v)||0):key==='status'?<StateTag color={STATUS_COLOR[v||'Draft']||'default'}>{v||'Draft'}</StateTag>:v??'—'}));
   if(kind==='charges')columns.splice(columns.length-1,0,{title:'Amount, USD',width:120,render:(_,r)=>money((r.quantity||0)*(r.rate||0))});
   columns.push({title:'Actions',key:'actions',width:64,align:'center',fixed:'right',render:(_,r)=><Dropdown menu={{items:[{key:'edit',label:'Edit'},{key:'delete',label:'Delete',danger:true}],onClick:({key})=>key==='edit'?setEditing(r):Modal.confirm({title:'Delete this record?',okText:'Delete',okButtonProps:{danger:true},onOk:()=>setItems(prev=>prev.filter(x=>x.key!==r.key))})}} trigger={['click']}><Button type="text" aria-label={'Actions for '+(r[cfg.fields[0][0]]||'record')} icon={<I.MoreOutlined/>}/></Dropdown>});
   const expandable=kind==='cargo'?{expandedRowRender:r=><CargoDetails r={r}/>,columnWidth:40,expandIcon:({expanded,onExpand,record})=><Button type="text" size="small" aria-label={(expanded?'Collapse ':'Expand ')+record.description} icon={<RowArrow open={expanded}/>} onClick={e=>onExpand(record,e)}/>}:undefined;
@@ -13081,6 +13147,103 @@ function BillsOfLadingPage() {
   </div>;
 }
 
+/* ---------- Shipment invoice (Accounting → Billing → invoice), from the Skypace production screen ---------- */
+const INV_DEMO = { id: 'INV-1340', status: 'Unpaid', billTo: ['1111111', 'Addree 3', 'City, CA', '344448 US'], billed: '1 Dec 2026', due: '2 Dec 2026', reference: '',
+  lines: [{ key: 'ctr-1', type: "40′", number: 'Number pending entry', total: 5, charges: [{ key: 'ch-1', name: 'Ocean freight', total: 5 }] }],
+  adjusted: 0, paid: 0,
+  bank: [['Account Number', '363299162', true], ['Beneficiary Bank', 'JP Morgan Chase Bank', true], ['Routing Number', '322271627', true], ['SWIFT/BIC', 'CHASUS33', false]] };
+function InvField({ label, value, copy }) {
+  return <Flex vertical gap={TOKEN.marginXXS} style={{ minWidth: 0 }}>
+    <Typography.Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>{label}</Typography.Text>
+    <Typography.Text copyable={copy ? { text: value, tooltips: ['Copy', 'Copied'] } : false}>{value || '—'}</Typography.Text>
+  </Flex>;
+}
+function InvBox({ children, style }) {
+  return <Card variant="outlined" style={{ borderColor: TOKEN.colorBorderSecondary, borderRadius: TOKEN.borderRadiusLG, height: '100%', ...style }} styles={{ body: { padding: `${TOKEN.paddingSM}px ${TOKEN.padding}px`, height: '100%' } }}>{children}</Card>;
+}
+function ShipmentInvoice({ id }) {
+  const inv = { ...INV_DEMO, id: id || INV_DEMO.id };
+  const total = inv.lines.reduce((s, l) => s + l.total, 0);
+  const balance = total - inv.adjusted - inv.paid;
+  const neg = (n) => '(' + money(n) + ')';
+  const columns = [
+    { title: 'Containers', key: 'ctr', render: (_, r) => <Flex gap={TOKEN.marginXS} align="center"><Tag variant="outlined" style={{ margin: 0 }}>{r.type}</Tag><Typography.Text>{r.number}</Typography.Text></Flex> },
+    { title: 'Total', dataIndex: 'total', width: 160, align: 'right', render: money },
+  ];
+  const summary = [['Total', money(total)], ['Adjusted', neg(inv.adjusted)], ['Paid', neg(inv.paid)], ['Balance', money(balance)]];
+  return <Flex vertical gap={TOKEN.marginXS} style={{ minHeight: '100%' }}>
+    <InvBox>
+      <Flex justify="space-between" align="center" gap={TOKEN.margin}>
+        <Flex align="center" gap={TOKEN.marginXS}>
+          <Button type="text" size="small" aria-label="Back to billing" icon={<I.ArrowLeftOutlined />} onClick={() => go(SHIPMENT_PATH + '/billing/receivables')} />
+          <Typography.Title level={5} style={{ margin: 0 }}>Invoice {inv.id}</Typography.Title>
+          <Tooltip title="Preview PDF"><Button type="text" size="small" aria-label="Preview invoice PDF" icon={<I.FilePdfOutlined />} onClick={() => message.info('Invoice PDF preview')} /></Tooltip>
+        </Flex>
+        <Tag color={STATUS_COLOR[inv.status]} variant="outlined" style={{ margin: 0 }}>{inv.status}</Tag>
+      </Flex>
+    </InvBox>
+    <antd.Row gutter={[TOKEN.marginXS, TOKEN.marginXS]}>
+      <antd.Col xs={24} md={8}><InvBox>
+        <Flex vertical gap={TOKEN.marginXXS}>
+          <Typography.Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>Bill to</Typography.Text>
+          {inv.billTo.map((l) => <Typography.Text key={l}>{l}</Typography.Text>)}
+        </Flex>
+      </InvBox></antd.Col>
+      <antd.Col xs={24} md={8}><InvBox>
+        <antd.Row gutter={[TOKEN.padding, TOKEN.paddingSM]}>
+          <antd.Col span={12}><InvField label="Billed Date" value={inv.billed} /></antd.Col>
+          <antd.Col span={12}><InvField label="Due Date" value={inv.due} /></antd.Col>
+          <antd.Col span={12}><InvField label="Shipment" value={<Typography.Link onClick={() => go(SO_PATH)}>{SHIPMENT_ID}</Typography.Link>} /></antd.Col>
+          <antd.Col span={12}><InvField label="Reference" value={inv.reference} /></antd.Col>
+        </antd.Row>
+      </InvBox></antd.Col>
+      <antd.Col xs={24} md={8}><InvBox>
+        <Flex vertical align="flex-end" justify="space-between" gap={TOKEN.marginXS} style={{ height: '100%' }}>
+          <Typography.Text type="secondary">Balance Due</Typography.Text>
+          <Typography.Title level={3} style={{ margin: 0 }}>{money(balance)}</Typography.Title>
+        </Flex>
+      </InvBox></antd.Col>
+    </antd.Row>
+    <InvBox>
+      <Flex vertical gap={TOKEN.paddingSM}>
+        <Typography.Title level={5} style={{ margin: 0 }}>Transportation</Typography.Title>
+        <Table size="small" pagination={false} columns={columns} dataSource={inv.lines}
+          expandable={{ columnWidth: TOKEN.controlHeightLG, expandedRowRender: (r) => <Flex vertical gap={TOKEN.marginXXS}>{r.charges.map((c) => <Flex key={c.key} justify="space-between"><Typography.Text type="secondary">{c.name}</Typography.Text><Typography.Text type="secondary">{money(c.total)}</Typography.Text></Flex>)}</Flex>, expandIcon: ({ expanded, onExpand, record }) => <Button type="text" size="small" aria-label={(expanded ? 'Collapse ' : 'Expand ') + record.number} icon={<RowArrow open={expanded} />} onClick={(e) => onExpand(record, e)} /> }}
+          summary={() => <Table.Summary.Row><Table.Summary.Cell index={0} colSpan={2}><Typography.Text strong>Total</Typography.Text></Table.Summary.Cell><Table.Summary.Cell index={2} align="right"><Typography.Text strong>{money(total)}</Typography.Text></Table.Summary.Cell></Table.Summary.Row>} />
+      </Flex>
+    </InvBox>
+    <InvBox>
+      <antd.Row gutter={[TOKEN.marginXL, TOKEN.padding]}>
+        <antd.Col xs={24} lg={14}>
+          <Flex vertical gap={TOKEN.paddingSM}>
+            <Typography.Title level={5} style={{ margin: 0 }}>Payment Details</Typography.Title>
+            <antd.Row gutter={[TOKEN.padding, TOKEN.paddingSM]}>
+              {inv.bank.map(([label, value, copy]) => <antd.Col key={label} span={12}><InvField label={label} value={value} copy={copy} /></antd.Col>)}
+            </antd.Row>
+            <Divider style={{ margin: 0 }} />
+            <Typography.Text type="secondary">Please specify this reference <Typography.Text copyable={{ text: inv.id, tooltips: ['Copy', 'Copied'] }}>{inv.id}</Typography.Text> when paying at your bank to track your payment in our system.</Typography.Text>
+          </Flex>
+        </antd.Col>
+        <antd.Col xs={24} lg={10}>
+          <Flex vertical>
+            {summary.map(([label, value], i) => <React.Fragment key={label}>
+              {i > 0 && <Divider style={{ margin: 0 }} />}
+              <Flex justify="space-between" align="center" style={{ paddingBlock: TOKEN.paddingXS }}>
+                <Typography.Text strong>{label}</Typography.Text>
+                <Typography.Text strong={label === 'Balance'}>{value}</Typography.Text>
+              </Flex>
+            </React.Fragment>)}
+          </Flex>
+        </antd.Col>
+      </antd.Row>
+    </InvBox>
+    <Flex justify="flex-end" gap={TOKEN.marginXS} style={{ position: 'sticky', bottom: 0, zIndex: 3, marginTop: 'auto', background: TOKEN.colorBgContainer, border: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}`, borderRadius: TOKEN.borderRadiusLG, padding: `${TOKEN.paddingSM}px ${TOKEN.padding}px` }}>
+      <Button onClick={() => message.info('Credit note draft created')}>Create credit note</Button>
+      <Button color="default" variant="solid" onClick={() => message.success('Payment recorded')}>Record payment</Button>
+    </Flex>
+  </Flex>;
+}
+
 function ShipmentWorkspace({section,tab}) {
   const [,selected]=SHIPMENT_SECTIONS[section];
   let content;
@@ -13093,6 +13256,7 @@ function ShipmentWorkspace({section,tab}) {
   else if(['ocean','export','import'].includes(section))content=<ShipmentTransport mode={section} tab={tab||'overview'}/>;
   else if(['charges','billing'].includes(section))content=<ShipmentAccounting section={section} tab={tab}/>;
   else if(section==='settings')content=<ShipmentSettings/>;
+  else if(section==='invoice')content=<ShipmentInvoice id={tab}/>;
   else content=<ShipmentCollection kind={section}/>;
   return <ShipmentShell selected={selected} tracker={section==='tracker'} back={()=>go('/shipments')}><div className="shipment-workspace">{content}</div></ShipmentShell>;
 }
@@ -13112,8 +13276,10 @@ function resolvePage(path, query) {
     let section=routes[shipmentSuffix],tab;
     if(transportation){section=transportation[1]==='ocean-booking'?'ocean':transportation[1];tab=transportation[2]||'overview';}
     if(billing){section='billing';tab=billing[1]||'receivables';}
+    const invoice=shipmentSuffix.match(/^\/accounting\/invoices\/([\w-]+)$/);
+    if(invoice){section='invoice';tab=invoice[1];}
     if(shipmentSuffix==='/transportation/planning-tracking') return resolvePage(SHIPMENT_PATH,query);
-    if(section) return {navKey:'/shipments',collapsed:true,crumbs:[crumb('Shipments','/shipments'),crumb(SHIPMENT_ID,SO_PATH),crumb(SHIPMENT_SECTIONS[section][0])],el:<ShipmentWorkspace key={section+'-'+(tab||'')} section={section} tab={tab}/>};
+    if(section) return {navKey:'/shipments',collapsed:true,crumbs:[crumb('Shipments','/shipments'),crumb(SHIPMENT_ID,SO_PATH),...(section==='invoice'?[crumb('Billing',SHIPMENT_PATH+'/billing/receivables'),crumb(tab)]:[crumb(SHIPMENT_SECTIONS[section][0])])],el:<ShipmentWorkspace key={section+'-'+(tab||'')} section={section} tab={tab}/>};
   }
 
   const aliases={'/incoming-bookings':'/guest-bookings','/contact-book':'/contacts','/all-rates':'/rates','/contracts':'/rates/contracts','/ocean/rates':'/rates/ocean-rates','/ocean/surcharges':'/rates/port-surcharges','/drayage/rates':'/rates/drayage-rates','/drayage/surcharges':'/rates/drayage-surcharges','/finances/invoices':'/finances/receivables/billing','/finances/ap-invoices':'/finances/payables/billing','/finances/payments/receivables':'/finances/receivables/transactions','/finances/payments/payables':'/finances/payables/transactions'};
