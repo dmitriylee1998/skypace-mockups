@@ -119,7 +119,7 @@ DARK = {
 }
 FONT = T['fontFamily']
 STRONG = T['fontWeightStrong']
-CARD_W = 600
+CARD_W = 560  # white card; with the 20px side margins the email is 600 wide
 PAD = 32  # card side padding (24 on mobile)
 
 # Ant Design v6 type scale (Figma text styles): Small 12/20, Base 14/22, Large 16/24, Heading/4 20/28, Heading/3 24/32,
@@ -521,7 +521,7 @@ def shell(title, preheader, rows, foot=None):
 <!--[if gte mso 9]><v:background xmlns:v="urn:schemas-microsoft-com:vml" fill="t"><v:fill type="tile" color="{bg}"></v:fill></v:background><![endif]-->
 <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">{escape(preheader)}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
 <table role="none" width="100%" cellpadding="0" cellspacing="0" border="0" class="es-wrapper" bgcolor="{bg}" style="mso-table-lspace:0pt;mso-table-rspace:0pt;border-collapse:collapse;border-spacing:0;padding:0;margin:0;width:100%;height:100%;background-color:{bg};">
-<tr><td align="center" valign="top" class="outer" style="padding:40px 16px 48px 16px;">
+<tr><td align="center" valign="top" class="outer" style="padding:40px 20px 48px 20px;">
 <!--[if mso]><table role="none" width="{CARD_W}" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td><![endif]-->
 <table role="none" width="100%" cellpadding="0" cellspacing="0" border="0" class="es-content-body" style="mso-table-lspace:0pt;mso-table-rspace:0pt;border-collapse:separate;max-width:{CARD_W}px;">
 {header()}
