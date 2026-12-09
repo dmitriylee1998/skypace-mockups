@@ -209,6 +209,11 @@
    1700px limit and moves as little as possible: its left margin is the centring margin, cut down to what the
    side panel (400 + gap) leaves free; only when that margin is gone does the main panel get narrower */
 .app.concept .panels:has(> .side-panel) > .page.panel.side-panel { margin-inline: auto 0; }
+/* on a shipment the side panel sticks to the shipment panel (gap marginXS) and the pair is centred together */
+.app.concept .panels:has(> .panel-shipment) > .page.panel.side-panel { margin-inline: 0 auto; }
+.app.concept .panels:has(> .panel-shipment):has(> .side-panel) > .page.panel.panel-shipment {
+  margin-left: max(0px, (100% - 1700px - 400px - var(--ds-space-xs)) / 2);
+}
 .app.concept .panels:has(> .side-panel) > .page.panel:not(.side-panel) {
   margin-left: max(0px, min((100% - 1700px) / 2, 100% - 1700px - 400px - var(--ds-space-xs)));
   margin-right: 0;
