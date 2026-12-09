@@ -5235,7 +5235,7 @@ function TasksPage({shipment=false}) {
   const rows = filtered.filter((t) => (kind === 'exceptions') === t.exception);
   const kindCount = (key) => filtered.filter((t) => (key === 'exceptions') === t.exception).length;
   const cols = [
-    { title: 'Name', dataIndex: 'name', sorter: byKey('name'), ellipsis: true, render: (v, t) => <Typography.Link onClick={() => setTaskDetail(t)}>{v}</Typography.Link> },
+    { title: 'Name', dataIndex: 'name', sorter: byKey('name'), ellipsis: true, render: (v, t) => <Typography.Text onClick={() => setTaskDetail(t)} style={{ cursor: 'pointer' }}>{v}</Typography.Text> },
     { title: 'Due Date', dataIndex: 'due', width: 160, sorter: (a, b) => a.due - b.due, render: (d, t) => (
       <span className="due">{isOverdue(t) ? <I.ExclamationCircleOutlined style={{ color: TOKEN.colorError }} /> : <I.ClockCircleOutlined style={{ color: isSoon(t) ? TOKEN.orange6 : TOKEN.colorTextQuaternary }} />}{d.format('D MMM, HH:mm')}</span>
     ) },
@@ -5449,7 +5449,7 @@ function NotificationsPage({shipment=false}) {
     .filter((n) => !f.date || f.date.some((d) => n.received.isAfter(NOW.subtract({ today: 1, week: 7, month: 30 }[d], 'day'))));
   const markRead = (key, unread = false) => setItems(items.map((n) => (n.key === key ? { ...n, unread } : n)));
   const cols = [
-    { title: 'Name', dataIndex: 'name', sorter: byKey('name'), render: (v, n) => <Typography.Link onClick={() => { markRead(n.key); go(SHIPMENT_PATH); }}>{v}</Typography.Link> },
+    { title: 'Name', dataIndex: 'name', sorter: byKey('name'), render: (v, n) => <Typography.Text onClick={() => { markRead(n.key); go(SHIPMENT_PATH); }} style={{ cursor: 'pointer' }}>{v}</Typography.Text> },
     { title: 'Received Date', dataIndex: 'received', width: 160, sorter: (a, b) => a.received - b.received, defaultSortOrder: 'descend', render: (d, n) => (
       <span className="due">{n.important ? <I.ExclamationCircleOutlined style={{ color: TOKEN.colorError }} /> : <I.BellOutlined style={{ color: TOKEN.colorTextQuaternary }} />}{d.format('D MMM, HH:mm')}</span>
     ) },
