@@ -16,6 +16,8 @@
   --ds-geekblue-1: #f4f5f8; /* Figma geekblue/1 */
   --ds-gray-1: #f9f9fb; /* Figma gray/1 */
   --ds-gray-2: #f4f5f8; /* Figma gray/2 */
+  --ds-gray-3: #e2e4e8; /* Figma gray/3 */
+  --ds-gray-4: #c7cbd1; /* Figma gray/4 */
   --ds-table-header-bg: #f9f9fb; /* Figma Table/headerBg */
   --ds-fill: #32365605;
   --ds-fill-secondary: #3236560f;
@@ -104,8 +106,15 @@ table, .ant-table-wrapper, .ant-table, .ant-table-container, .ant-table-content,
 /* Rule (Figma 9180:202329): a table inside a block (card, step, drawer, modal) has its header as a gray/1 bar
    with borderRadiusLG on the outer corners and no line under it. Full-page lists (DataTable → .data-table) and the PDF (.doc-table) keep the plain header. */
 .ant-table-wrapper:not(.data-table):not(.doc-table) .ant-table-thead > tr > th { background:var(--ds-gray-1) !important; border-bottom:0 !important; }
-.ant-table-wrapper:not(.data-table):not(.doc-table) .ant-table-thead > tr > th:first-child { border-start-start-radius:var(--ds-radius-lg) !important; border-end-start-radius:var(--ds-radius-lg) !important; }
-.ant-table-wrapper:not(.data-table):not(.doc-table) .ant-table-thead > tr > th:last-child { border-start-end-radius:var(--ds-radius-lg) !important; border-end-end-radius:var(--ds-radius-lg) !important; }
+/* table inside a block: a line above the header, square header corners */
+.ant-table-wrapper:not(.data-table):not(.doc-table) .ant-table-thead > tr > th, .ant-table-wrapper:not(.data-table):not(.doc-table) .ant-table-thead > tr > th:first-child, .ant-table-wrapper:not(.data-table):not(.doc-table) .ant-table-thead > tr > th:last-child { border-top:var(--ant-line-width) solid var(--ant-color-border-secondary) !important; border-start-start-radius:0 !important; border-end-start-radius:0 !important; border-start-end-radius:0 !important; border-end-end-radius:0 !important; }
+/* Edit dates modal: a bordered table with rounded outer corners; the cell grid already has the top line, so no extra line above the header */
+.ant-table-wrapper.dates-table .ant-table-container { border-radius:var(--ds-radius-lg) !important; overflow:hidden; border-inline-end:var(--ant-line-width) solid var(--ant-color-border-secondary); border-bottom:var(--ant-line-width) solid var(--ant-color-border-secondary); }
+.ant-table-wrapper.dates-table:not(.data-table):not(.doc-table) .ant-table-thead > tr > th,
+.ant-table-wrapper.dates-table:not(.data-table):not(.doc-table) .ant-table-thead > tr > th:first-child,
+.ant-table-wrapper.dates-table:not(.data-table):not(.doc-table) .ant-table-thead > tr > th:last-child { border-top:0 !important; }
+.ant-table-wrapper.dates-table .ant-table-thead > tr > th:last-child, .ant-table-wrapper.dates-table .ant-table-tbody > tr > td:last-child { border-inline-end:0 !important; }
+.ant-table-wrapper.dates-table .ant-table-tbody > tr:last-child > td { border-bottom:0 !important; }
 .drw .ant-drawer-header { padding:var(--ds-space) var(--ds-space-lg); border-color:var(--ds-split); }
 .drw .ant-drawer-title { font-size:var(--ds-font-size-lg); line-height:1.5; font-weight:600; }
 .drw .ant-drawer-footer, .drw.big .ant-drawer-footer { padding:var(--ds-space-xs) var(--ds-space); }
@@ -135,6 +144,9 @@ table, .ant-table-wrapper, .ant-table, .ant-table-container, .ant-table-content,
 .ant-table-wrapper .ant-btn:not(.ant-btn-dangerous) {
   color:var(--ds-text);
 }
+/* link buttons in an expanded row (quick view: Container events, Open shipment) keep the link color */
+.ant-table-wrapper .ant-table-expanded-row .ant-btn-variant-link:not(.ant-btn-dangerous) { color:var(--ant-color-link); }
+.ant-table-wrapper .ant-table-expanded-row .ant-btn-variant-link:not(.ant-btn-dangerous):not(:disabled):hover { color:var(--ant-color-link-hover); }
 .ant-table-wrapper .ant-btn:not(.ant-btn-dangerous):not(:disabled):hover,
 .ant-table-wrapper .ant-btn:not(.ant-btn-dangerous):not(:disabled):active {
   color:var(--ds-text);

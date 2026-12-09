@@ -47,13 +47,21 @@
 .app.concept .side .ant-menu-submenu-selected > .ant-menu-submenu-title { color: var(--ant-color-text); }
 
 /* ---------- top bar ---------- */
-.app.concept .main { margin-left: 0; padding: 0; gap: var(--ds-space-sm); min-height: 0; }
-.app.concept .topbar { height: var(--ds-control-height); padding: 0 var(--ds-space) 0 0; flex: none; }
+.app.concept .main { margin-left: 0; padding: 0; gap: var(--ds-space-xs); min-height: 0; }
+.app.concept .topbar { height: var(--ds-control-height-sm); padding: 0 var(--ds-space) 0 0; flex: none; }
 .app.concept .topbar-actions .ant-btn { width: auto; }
 .app.concept .topbar-actions .ant-btn-text { color: var(--ant-color-text-secondary); padding-inline: 0; }
 .app.concept .topbar-actions .ant-btn-text:hover { color: var(--ant-color-text); background: transparent; }
 
 /* ---------- page panel ---------- */
+.app.concept .panels { flex: 1; min-height: 0; display: flex; gap: var(--ds-space-xs); }
+.app.concept .panels > .page.panel { min-width: 0; }
+.app.concept .panels > .page.panel.side-panel { flex: 0 0 400px; }
+/* the side block: 16px inside (padding), head and body */
+.app.concept .panels > .page.panel.side-panel > .panel-head,
+.app.concept .panels > .page.panel.side-panel .panel-body { padding-left: var(--ds-space); padding-right: var(--ds-space); }
+.app.concept .panels > .page.panel.side-panel .panel-body { padding-top: var(--ds-space); padding-bottom: var(--ds-space); }
+
 .app.concept .page.panel {
   flex: 1; min-height: 0; overflow: auto; padding: 0;
   display: flex; flex-direction: column;
@@ -101,11 +109,17 @@
 .app.concept .panel-shipment .page-header { position: sticky; top: 0; z-index: 5; background: var(--ds-gray-1); }
 .app.concept .page.panel > .panel-head + .ant-divider { position: sticky; top: var(--ds-control-height-lg); z-index: 5; }
 .app.concept .topbar-search .ant-input { cursor: pointer; }
+/* topbar search and the palette that grows from it: 6 = radius-sm + radius-xs (no 6px token) */
+.app.concept .topbar-search { border-radius: calc(var(--ds-radius-sm) + var(--ds-radius-xs)); }
 
+/* command palette: grows from the topbar search field (width only) */
+.cmdk-modal { transition: width 260ms cubic-bezier(.2,.8,.2,1); }
+.cmdk-modal .ant-input-affix-wrapper { padding-block: 0; border-radius: calc(var(--ds-radius-sm) + var(--ds-radius-xs)); }
+@media(prefers-reduced-motion:reduce) { .cmdk-modal { transition: none; } }
 /* command palette rows */
-.cmdk-list { max-height: 420px; overflow-y: auto; padding: var(--ds-space-xxs) var(--ds-space-xs) var(--ds-space-xs); }
+.cmdk-list { max-height: min(480px, 75vh); overflow-y: auto; padding: var(--ds-space-xxs) var(--ds-space-xxs) var(--ds-space-xs); border-top: var(--ant-line-width, 1px) solid var(--ant-color-border-secondary); }
 .cmdk-item { padding: var(--ds-space-xs); border-radius: var(--ds-radius); cursor: pointer; }
-.cmdk-item.active { background: color-mix(in srgb, var(--ant-color-border) 40%, transparent); }
+.cmdk-item.active { background: var(--ant-color-fill-secondary); }
 
 /* recent shipments under the global menu */
 .recent-item { padding: var(--ds-space-xxs) var(--ds-space-xs); border-radius: var(--ds-radius); cursor: pointer; min-width: 0; }
@@ -191,6 +205,14 @@
 .app.concept .panel-body .card:has(> .mini-tiles) > .card-head { min-height: var(--ds-control-height-sm); }
 /* the page panel is at most 1700px wide (asked by design) and centred; the top bar stretches full width */
 .app.concept .page.panel { width: 100%; max-width: 1700px; margin-inline: auto; }
+/* with a side panel open (Events, Notes…): the side panel is docked to the right edge; the main panel keeps its
+   1700px limit and moves as little as possible: its left margin is the centring margin, cut down to what the
+   side panel (400 + gap) leaves free; only when that margin is gone does the main panel get narrower */
+.app.concept .panels:has(> .side-panel) > .page.panel.side-panel { margin-inline: auto 0; }
+.app.concept .panels:has(> .side-panel) > .page.panel:not(.side-panel) {
+  margin-left: max(0px, min((100% - 1700px) / 2, 100% - 1700px - 400px - var(--ds-space-xs)));
+  margin-right: 0;
+}
 
 /* ---------- inside a shipment: same white/gray rule ---------- */
 /* view switches (Tasks scope, Locations, tab-like switches) sit on gray without a plate */
@@ -292,9 +314,13 @@
 
 /* Planning right column (Container journey, General information, Cutoffs, Free time): one white card with its title inside,
    content sits right in the card (no gray boxes); several boxes are split by a line */
-.app.concept .panel-body .col-right > .card:has(> .gray-box) > .gray-box { background: transparent; padding: 0; border-radius: 0; }
-.app.concept .panel-body .col-right > .card:has(> .gray-box) > .gray-box + .gray-box { border-top: 1px solid var(--ds-border-secondary); padding-top: var(--ds-space-sm); }
+.app.concept .panel-body .col-right > .card:not(.free-time-card):has(> .gray-box) > .gray-box { background: transparent; padding: 0; border-radius: 0; }
+.app.concept .panel-body .col-right > .card:not(.free-time-card):has(> .gray-box) > .gray-box + .gray-box { border-top: 1px solid var(--ds-border-secondary); padding-top: var(--ds-space-sm); }
 .app.concept .panel-body .col-right { gap: var(--ds-space-xs); }
+/* Free time: Origin and Destination stay separate gray boxes */
+.app.concept .panel-body .col-right > .card.free-time-card > .card-head { border-bottom: 0; padding-bottom: 0 !important; }
+.app.concept .panel-body .col-right > .free-time-card > .gray-box > .ant-flex:first-child { border-bottom: 1px solid var(--ds-border-secondary); padding-bottom: var(--ds-space-xs); margin-bottom: var(--ds-space-xxs); }
+.app.concept .panel-body .col-right > .free-time-card > .gray-box { padding: var(--ds-space-sm) var(--ds-space); border: 1px solid var(--ds-border-secondary); }
 
 /* ---------- no gray boxes inside white cards: content sits right in the card, groups split by a line ---------- */
 .app.concept .panel-body :is(.do-card, .card, .do-step, .ant-card) :is(.do-fields, .do-doc-row, .do-ed-box) {
@@ -450,7 +476,7 @@
 
 /* Planning & Tracking: right column (Container journey, General information, Cutoffs, Free time) is 300px wide */
 @container plan (min-width: 788px) { .app.concept .planning-embedded .col-right { flex: 0 0 300px; min-width: 300px; max-width: 300px; } }
-.app.concept .planning-embedded .col-right .grid-2 { grid-template-columns: minmax(0, 1fr); } /* free time: Detention and Demurrage one under the other */
+/* free time: Detention and Demurrage side by side as label / value pairs, like Cutoffs */
 /* list controls above the card (Contacts): search and filter on the left, buttons on the right */
 .app.concept .list-toolbar-outside { display: flex; align-items: center; }
 .app.concept .list-toolbar-outside > .list-controls-end { flex: 1; margin-left: 0; justify-content: flex-start; }
@@ -504,3 +530,161 @@
   .do-editor-bar h2 { white-space: nowrap; }
   .do-editor-acts { flex: 1 1 100%; justify-content: flex-end; }
 }
+
+/* ---------- Dispatch order page (2026-11-26): documents sit in their own bordered gray box ---------- */
+.app.concept .panel-body :is(.do-card, .do-step, .ant-card) .do-doc-row {
+  background: var(--ds-gray-1) !important; border: 1px solid var(--ds-border-secondary) !important; border-radius: var(--ds-radius-lg) !important;
+  padding: var(--ds-space-sm) var(--ds-space) !important;
+}
+.app.concept .panel-body :is(.do-card, .do-step, .ant-card) .do-doc-row + .do-doc-row { margin-top: var(--ds-space-xs) !important; }
+
+/* ---------- every table (2026-11-26, Figma Milestones 10006:344044): the whole table in a colorSplit frame with 8px corners;
+   header gray/1 with a colorSplit line under it and thin separators between header cells; cells 8 on the sides,
+   16 at the table's outer edges. :not(#_) lifts these above the older per-table rules; PDF tables (.doc-table) keep their own look ---------- */
+.ant-table-wrapper:not(.doc-table):not(#_) .ant-table {
+  border: var(--ant-line-width) solid var(--ant-color-split) !important; border-radius: var(--ds-radius-lg) !important; overflow: hidden;
+  background: var(--ds-surface) !important; box-shadow: none !important;
+}
+.ant-table-wrapper:not(.doc-table):not(#_) .ant-table-container { border: 0 !important; border-radius: 0 !important; }
+.ant-table-wrapper:not(.doc-table):not(#_) .ant-table-thead > tr > :is(th, td) {
+  background: var(--ds-gray-1) !important; border: 0 !important; border-bottom: var(--ant-line-width) solid var(--ant-color-split) !important; border-radius: 0 !important;
+}
+.ant-table-wrapper:not(.doc-table):not(#_) .ant-table-thead > tr > th:not(:last-child):not(.ant-table-selection-column):not(.ant-table-row-expand-icon-cell)::before {
+  display: block !important; content: '' !important; position: absolute; top: 50%; inset-inline-end: 0; width: var(--ant-line-width); height: 22px;
+  transform: translateY(-50%); background: var(--ant-color-split) !important;
+}
+.ant-table-wrapper:not(.doc-table):not(#_) :is(.ant-table-thead > tr > th, .ant-table-tbody > tr > td, .ant-table-summary td) { padding-inline: var(--ds-space-xs) !important; }
+.ant-table-wrapper:not(.doc-table):not(#_) :is(.ant-table-thead > tr > th, .ant-table-tbody > tr > td, .ant-table-summary td):first-child { padding-inline-start: var(--ds-space) !important; }
+.ant-table-wrapper:not(.doc-table):not(#_) :is(.ant-table-thead > tr > th, .ant-table-tbody > tr > td, .ant-table-summary td):last-child { padding-inline-end: var(--ds-space) !important; }
+.ant-table-wrapper:not(.doc-table):not(#_) .ant-table-tbody > tr > td { border-bottom: var(--ant-line-width) solid var(--ant-color-split) !important; }
+.ant-table-wrapper:not(.doc-table):not(#_) .ant-table-tbody > tr:last-child > td { border-bottom: 0 !important; }
+
+/* milestone tables built from divs (.do-ms) look the same */
+.app.concept .do-ms { border: var(--ant-line-width) solid var(--ant-color-split); border-radius: var(--ds-radius-lg); overflow: hidden; }
+.app.concept .panel-body .do-ms .do-ms-row { padding: var(--ds-space-xs) var(--ds-space) !important; gap: var(--ds-space); border-bottom: var(--ant-line-width) solid var(--ant-color-split); border-radius: 0; }
+.app.concept .panel-body .do-ms .do-ms-row:last-child { border-bottom: 0; }
+.app.concept .panel-body .do-ms .do-ms-row.head { background: var(--ds-gray-1); border: 0; border-bottom: var(--ant-line-width) solid var(--ant-color-split); border-radius: 0; }
+.app.concept .do-ms .do-ms-row.head > span { position: relative; }
+.app.concept .do-ms .do-ms-row.head > span:has(+ span:not(:empty))::after {
+  content: ''; position: absolute; top: 50%; inset-inline-end: calc(var(--ds-space) / -2); width: var(--ant-line-width); height: 22px; transform: translateY(-50%); background: var(--ant-color-split);
+}
+
+/* fields above a table in a block: no line between them (2026-11-26), the table's own frame separates it */
+.app.concept .panel-body .do-fields + :is(.ant-table-wrapper, .do-ms) { border-top: 0 !important; padding-top: 0 !important; margin-top: 0 !important; }
+
+/* ---------- Dispatch order steps as Figma Dispatches new DO / Step · … (2026-11-26): no line under the step header,
+   every group of fields is its own gray box with a border (gray/1, colorBorderSecondary, 8px corners, 12/16); boxes,
+   documents and tables 12 apart (gap on the step body) ---------- */
+.app.concept .panel-body .do-main > .ant-card > .ant-card-body > .ant-flex:first-child:not(:last-child)::after { display: none !important; }
+.app.concept .panel-body .do-main > .ant-card > .ant-card-body > .ant-flex:first-child:not(:last-child) { padding-bottom: var(--ds-space-sm) !important; }
+.app.concept .panel-body .do-main > .ant-card > .ant-card-body > .ant-flex:first-child:not(:last-child) + * { padding-top: 0 !important; }
+.app.concept .panel-body .do-main .ant-card .do-fields {
+  background: var(--ds-gray-1) !important; border: 1px solid var(--ds-border-secondary) !important; border-radius: var(--ds-radius-lg) !important;
+  padding: var(--ds-space-sm) var(--ds-space) !important; margin: 0 !important;
+}
+.app.concept .panel-body .do-main .ant-card :is(.do-fields, .do-doc-row, .do-ms, .ant-table-wrapper) { margin-top: 0 !important; }
+
+/* ---------- shipment Dispatches list (Figma 10006:349330, 2026-11-26) ---------- */
+/* KPI: one white block, tiles inside are gray (no borders), 8 between */
+.app.concept .panel-body .ant-card.dog-kpis-ship { background: var(--ds-surface) !important; border: 0 !important; }
+.app.concept .panel-body .ant-card.dog-kpis-ship > .ant-card-body { padding: var(--ds-space-sm) var(--ds-space) !important; }
+.app.concept .panel-body .ant-card.dog-kpis-ship .ant-row { margin-inline: calc(var(--ds-space-xs) / -2) !important; row-gap: var(--ds-space-xs) !important; }
+.app.concept .panel-body .ant-card.dog-kpis-ship .ant-row > .ant-col { padding-inline: calc(var(--ds-space-xs) / 2) !important; }
+.app.concept .panel-body .ant-card.dog-kpis-ship .ant-card.dog-ov-card { background: var(--ds-gray-1) !important; border: 0 !important; }
+.app.concept .panel-body .ant-card.dog-kpis-ship .ant-card.dog-ov-card:hover { background: var(--ant-color-fill-secondary) !important; }
+.app.concept .panel-body .ant-card.dog-kpis-ship .ant-card.dog-ov-card.on { background: var(--ant-color-primary-bg) !important; }
+/* search + Filter and the table in one white block: toolbar 12/16, the table's frame runs to the block edges, 8 between */
+.app.concept .dog-ship-list { display: flex; flex-direction: column; gap: var(--ds-space-xs); background: var(--ds-surface); border-radius: var(--ds-radius-lg); overflow: hidden; }
+.app.concept .dog-ship-list > .dog-ship-tools { padding: var(--ds-space-sm) var(--ds-space); }
+.app.concept .dog-ship-list .do-search { width: calc(var(--ds-control-height) * 7.5); }
+.app.concept .dog-ship-list .do-cell > span:not(.do-note) { font-size: var(--ds-font-size); }
+.app.concept .panel-body .do-main .ant-card .ant-flex-vertical:has(> .do-fields) { gap: var(--ds-space-sm) !important; }
+
+/* Dispatch order right column as Figma Dispatches new (2026-11-26): Cost Tracking and Documents have no line under the title;
+   document times in the regular text size */
+.app.concept .panel-body .do-card.do-card-plain > :is(.do-box-head, b:first-child) { border-bottom: 0 !important; padding-bottom: 0 !important; }
+.app.concept .panel-body :is(.do-main, .do-side) .do-doc-row .do-sub { font-size: var(--ds-font-size); }
+
+/* ---------- Quote shipments results (as qa.freightune.co /quote-requests/new) ---------- */
+.qs-bar.qs-compact { border-radius: var(--ds-radius-lg); box-shadow: inset 0 0 0 var(--ant-line-width) var(--ds-border-secondary); padding: var(--ds-space-sm) var(--ds-space); }
+.qs-compact .qs-field label { font-size: var(--ds-font-size-sm); line-height: var(--ds-line-height); margin-bottom: var(--ds-space-xxs); }
+.qs-compact .qs-box { height: var(--ds-control-height-lg); font-size: var(--ds-font-size); padding: 0 var(--ds-space-sm); }
+.qs-compact .qs-auto .ant-input-affix-wrapper { font-size: var(--ds-font-size); }
+.qs-compact .qs-ico { font-size: var(--ds-font-size); margin-right: var(--ds-space-xs); }
+.qs-compact .qs-type { margin-right: var(--ds-space-xxs); }
+.qs-compact .qs-type .qs-box { border-radius: var(--ds-radius); }
+.qs-compact .qs-go.ant-btn { height: var(--ds-control-height-lg); width: var(--ds-control-height-lg); border-radius: var(--ds-radius); background: var(--ds-solid); border-color: var(--ds-solid); }
+.qs-compact .qs-go.ant-btn:hover { background: var(--ant-color-text-secondary) !important; border-color: var(--ant-color-text-secondary) !important; }
+.qs-compact .qs-go .anticon { font-size: var(--ds-font-size-lg); }
+
+.qr-wins { display: grid; grid-template-columns: calc(var(--ds-control-height-lg) * 7 + var(--ds-space-lg)) repeat(3, minmax(0, 1fr)); background: var(--ds-surface); border: var(--ant-line-width) solid var(--ds-border-secondary); border-radius: var(--ds-radius-lg); overflow: hidden; }
+.qr-wins-title { padding: var(--ds-space-sm) var(--ds-space); }
+.qr-win { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--ds-space-xxs); padding: var(--ds-space-xs) var(--ds-space); border-left: var(--ant-line-width) solid var(--ds-border-secondary); position: relative; }
+.qr-win:hover { background: var(--ds-gray-1); }
+.qr-win.on { background: var(--ds-gray-1); }
+.qr-win.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--ant-color-primary); }
+.qr-win:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: -2px; }
+.qr-win-date.ant-typography { font-size: var(--ds-font-size-sm); }
+.qr-win-price { padding: 0 var(--ds-space-xxs); border-radius: var(--ds-radius-sm); color: var(--ds-text); }
+.qr-win-price.best { background: var(--ds-success-bg); color: var(--ant-color-success); }
+
+.qr-grid { display: grid; grid-template-columns: calc(var(--ds-control-height-lg) * 7) minmax(0, 1fr); gap: var(--ds-space-lg); align-items: start; margin-top: var(--ds-space-xs); }
+.qr-filters { position: sticky; top: var(--ds-space); }
+.qr-alt.ant-checkbox-wrapper { padding: var(--ds-space-sm) 0; border-bottom: var(--ant-line-width) solid var(--ds-border-secondary); }
+.qr-flt.ant-collapse .ant-collapse-header-text { color: var(--ds-text-secondary); }
+.qr-sm.ant-typography, .qr-sm { font-size: var(--ds-font-size-sm); }
+
+.qr-card { background: var(--ds-surface); border: var(--ant-line-width) solid var(--ds-border-secondary); border-radius: var(--ds-radius-lg); overflow: hidden; }
+.qr-main { display: flex; align-items: stretch; }
+.qr-left { flex: 1; min-width: 0; padding: var(--ds-space-sm) var(--ds-space); }
+.qr-side { width: calc(var(--ds-control-height-lg) * 4); flex: none; padding: var(--ds-space-sm) var(--ds-space); border-left: var(--ant-line-width) solid var(--ds-border-secondary); }
+.qr-logo { width: var(--ds-control-height); height: var(--ds-control-height); border-radius: 50%; border: var(--ant-line-width) solid var(--ds-border-secondary); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.qr-route-link.ant-btn { align-self: flex-start; padding-inline: 0; height: auto; color: var(--ds-text); text-decoration: underline; text-underline-offset: 3px; font-size: var(--ds-font-size-sm); gap: var(--ds-space-xxs); }
+.qr-route-link.ant-btn:hover { color: var(--ant-color-primary) !important; }
+.qr-tabs.ant-tabs { border-top: var(--ant-line-width) solid var(--ds-border-secondary); padding: 0 var(--ds-space) var(--ds-space-sm); }
+.qr-tabs.ant-tabs > .ant-tabs-nav { margin-bottom: var(--ds-space-sm); }
+.qr-sched { border: var(--ant-line-width) solid var(--ds-border-secondary); border-radius: var(--ds-radius-lg); padding: var(--ds-space-sm) var(--ds-space); }
+.qr-box { border: var(--ant-line-width) solid var(--ds-border-secondary); border-radius: var(--ds-radius-lg); padding: var(--ds-space-sm) var(--ds-space); }
+.qr-box.gray { background: var(--ds-gray-1); }
+/* Request more quotes: "(optional)" at the right end of the label, as in Figma 9573:7094 */
+.qr-modal-form .ant-form-item-label > label { width: 100%; }
+.qr-modal-form .ant-form-item .ant-form-item-label > label .ant-form-item-optional { margin-inline-start: auto; }
+.qr-leg { display: grid; grid-template-columns: calc(var(--ds-control-height) * 1.5) minmax(0, 1fr) minmax(0, 1fr) calc(var(--ds-control-height) * 1.5) minmax(0, 1fr); gap: var(--ds-space-xs); align-items: start; padding-left: var(--ds-space-lg); }
+.qr-leg-mid { display: inline-flex; align-items: center; gap: var(--ds-space-xxs); }
+.qr-bd.ant-collapse > .ant-collapse-item { border-bottom: var(--ant-line-width) solid var(--ds-border-secondary); border-radius: 0; }
+.qr-bd.ant-collapse > .ant-collapse-item:last-child { border-bottom: 0; }
+.qr-bd.ant-collapse .ant-collapse-header { align-items: center; padding-inline: 0; }
+.qr-bd.ant-collapse .ant-collapse-content-box { padding: 0 0 var(--ds-space-sm) var(--ds-space-lg) !important; }
+.qr-fak { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ds-space); }
+.qr-fak > * { padding: var(--ds-space-xs) 0; border-bottom: var(--ant-line-width) solid var(--ds-border-secondary); }
+@media (max-width: 991px) {
+  .qr-grid { grid-template-columns: minmax(0, 1fr); }
+  .qr-wins { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .qr-wins-title { grid-column: 1 / -1; border-bottom: var(--ant-line-width) solid var(--ds-border-secondary); }
+  .qr-win:nth-child(2) { border-left: 0; }
+}
+@media (max-width: 767px) {
+  .qr-main { flex-direction: column; }
+  .qr-side { width: auto; border-left: 0; border-top: var(--ant-line-width) solid var(--ds-border-secondary); }
+  .qr-leg { grid-template-columns: auto minmax(0, 1fr); padding-left: 0; }
+  .qr-leg-mid { grid-column: 1 / -1; }
+}
+/* Rates request page: 16px (--ds-space) from the panel edges, as between its blocks */
+.app.concept .panel-body:has(> .rr-page) { padding: var(--ds-space) !important; display: flex; flex-direction: column; }
+
+/* milestone table: Milestone | Predicted | Actual (Record button + due tag on the next event) | Edit icon */
+.app.concept .panel-body .do-ms.do-ms-edit-col .do-ms-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.8fr) var(--ant-control-height-sm); }
+
+/* invoice (ShipmentInvoice): the Transportation table sits in its block without its own frame —
+   header stays a gray/1 plate with rounded outer corners, rows and the Total row are split by colorSplit lines */
+.ant-table-wrapper.inv-table:not(.doc-table):not(#_) .ant-table { border: 0 !important; border-radius: 0 !important; overflow: visible; }
+.ant-table-wrapper.inv-table:not(.doc-table):not(#_) .ant-table-thead > tr > :is(th, td) { border-bottom: 0 !important; }
+.ant-table-wrapper.inv-table:not(.doc-table):not(#_) .ant-table-thead > tr > :is(th, td):first-child { border-start-start-radius: var(--ds-radius-lg) !important; border-end-start-radius: var(--ds-radius-lg) !important; }
+.ant-table-wrapper.inv-table:not(.doc-table):not(#_) .ant-table-thead > tr > :is(th, td):last-child { border-start-end-radius: var(--ds-radius-lg) !important; border-end-end-radius: var(--ds-radius-lg) !important; }
+.ant-table-wrapper.inv-table:not(.doc-table):not(#_) .ant-table-tbody > tr:last-child > td,
+.ant-table-wrapper.inv-table:not(.doc-table):not(#_) .ant-table-tbody > tr > td { border-bottom: var(--ant-line-width) solid var(--ant-color-split) !important; }
+.ant-table-wrapper.inv-table:not(.doc-table):not(#_) .ant-table-summary td { border-bottom: 0 !important; }
+
+/* quick view of list rows (Figma GP / Quick view): the line between upcoming steps is gray/4 */
+.quick-steps .ant-steps-item-rail-wait { border-color: var(--ds-gray-4); }
+.quick-steps .ant-steps-item-wait .ant-steps-item-icon { background: var(--ds-gray-4); }
