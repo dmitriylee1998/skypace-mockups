@@ -20,31 +20,38 @@
 }
 .app.concept .quote-nav-button.ant-btn:hover { border-color: var(--ds-border); color: var(--ds-text); }
 
-.app.concept .global-menu.ant-menu-inline .ant-menu-item,
-.app.concept .global-menu.ant-menu-inline .ant-menu-submenu-title,
-.app.concept .side .ant-menu-inline .ant-menu-item,
-.app.concept .side .ant-menu-inline .ant-menu-submenu-title {
-  height: var(--ds-control-height); line-height: var(--ds-control-height);
-  margin-block: var(--ds-space-xxs); color: var(--ant-color-text-secondary);
-  padding-inline-start: var(--ds-space-xs) !important;
+/* menu items as in the live app (qa.freightune.co): 30px rows (34 for submenu titles), 4px around, radius LG,
+   plain text color; hover only recolors (no fill); selected = white plate with a hairline and the active primary color */
+.app.concept :is(.global-menu, .side .ant-menu).ant-menu-inline :is(.ant-menu-item, .ant-menu-submenu-title) {
+  height: calc(var(--ds-control-height) - var(--ds-space-xxs) / 2); line-height: calc(var(--ds-control-height) - var(--ds-space-xxs) / 2);
+  margin: var(--ds-space-xxs); width: calc(100% - var(--ds-space-xxs) * 2);
+  border-radius: var(--ds-radius-lg); color: var(--ant-color-text);
+  padding-inline: var(--ds-space-lg) var(--ds-space) !important;
 }
-.app.concept .global-menu .ant-menu-sub .ant-menu-item,
-.app.concept .side .ant-menu-sub .ant-menu-item { padding-inline-start: calc(var(--ds-space-xs) + var(--ds-space-lg)) !important; }
-.app.concept .global-menu .ant-menu-item-group-list .ant-menu-item { padding-inline-start: calc(var(--ds-space-xs) + var(--ds-space-lg) + var(--ds-space-xs)) !important; }
-.app.concept .global-menu .ant-menu-sub .ant-menu-item-group-title { padding-inline-start: calc(var(--ds-space-xs) + var(--ds-space-lg)) !important; }
-.app.concept .global-menu .ant-menu-item-selected,
-.app.concept .side .ant-menu-item-selected {
-  background: color-mix(in srgb, var(--ant-color-border) 40%, transparent) !important;
-  color: var(--ant-color-text) !important;
+.app.concept :is(.global-menu, .side .ant-menu).ant-menu-inline .ant-menu-submenu-title {
+  height: calc(var(--ds-control-height) + var(--ds-space-xxs) / 2); line-height: calc(var(--ds-control-height) + var(--ds-space-xxs) / 2);
 }
-.app.concept .global-menu .ant-menu-item:not(.ant-menu-item-selected):hover,
-.app.concept .global-menu .ant-menu-submenu-title:hover,
-.app.concept .side .ant-menu-item:not(.ant-menu-item-selected):hover,
-.app.concept .side .ant-menu-submenu-title:hover { background: color-mix(in srgb, var(--ant-color-border) 25%, transparent) !important; }
-.app.concept .global-menu .ant-menu-sub.ant-menu-inline,
-.app.concept .side .ant-menu-sub.ant-menu-inline { background: transparent !important; }
-.app.concept .global-menu .ant-menu-submenu-selected > .ant-menu-submenu-title,
-.app.concept .side .ant-menu-submenu-selected > .ant-menu-submenu-title { color: var(--ant-color-text); }
+/* global menu: items 8px apart, icons a bit closer to the edge (12) */
+.app.concept .sidebar .global-menu.ant-menu-root.ant-menu-inline > li > .ant-menu-submenu-title,
+.app.concept .sidebar .global-menu.ant-menu-root.ant-menu-inline > .ant-menu-item { margin-block: var(--ds-space-xs) 0; padding-inline-start: var(--ds-space-sm) !important; }
+/* submenu items: text under the parent label (2 × 24) */
+.app.concept :is(.global-menu, .side .ant-menu) .ant-menu-sub .ant-menu-item,
+.app.concept :is(.global-menu, .side .ant-menu) .ant-menu-sub .ant-menu-submenu-title { padding-inline-start: calc(var(--ds-space-lg) * 2) !important; }
+.app.concept .global-menu .ant-menu-sub .ant-menu-sub .ant-menu-item { padding-inline-start: calc(var(--ds-space-lg) * 3) !important; }
+.app.concept :is(.global-menu, .side .ant-menu) :is(.ant-menu-item, .ant-menu-submenu-title):not(.ant-menu-item-selected):hover {
+  background: transparent !important; color: var(--ant-color-primary) !important;
+}
+.app.concept :is(.global-menu, .side .ant-menu) .ant-menu-item-selected {
+  background: var(--ds-surface) !important; color: var(--ant-color-primary-active) !important;
+  outline: 1px solid var(--ds-border-secondary); outline-offset: -1px; /* hairline (shadows are off project-wide) */
+}
+.app.concept :is(.global-menu, .side .ant-menu) .ant-menu-sub.ant-menu-inline { background: transparent !important; }
+.app.concept :is(.global-menu, .side .ant-menu) .ant-menu-submenu-selected > .ant-menu-submenu-title { color: var(--ant-color-primary-active); }
+/* collapsed global menu (rail): the same rows, 8px apart */
+.app.concept .rail-item { padding: var(--ds-space-xs) var(--ds-space-xxs) 0; }
+.app.concept .rail-item a { height: calc(var(--ds-control-height) - var(--ds-space-xxs) / 2); }
+.app.concept .rail-item a:hover { background: transparent; color: var(--ant-color-primary); }
+.app.concept .rail-item.active a { background: var(--ds-surface); color: var(--ant-color-primary-active); outline: 1px solid var(--ds-border-secondary); outline-offset: -1px; }
 
 /* ---------- top bar ---------- */
 .app.concept .main { margin-left: 0; padding: 0; gap: var(--ds-space-xs); min-height: 0; }
@@ -158,6 +165,8 @@
   background: var(--ds-surface) !important;
   border-bottom: 1px solid var(--ds-border-secondary) !important;
 }
+/* lists that ask for a white header (Tools / Container Tracking) */
+.app.concept .panel-body .ant-table-wrapper.white-head:not(#_) .ant-table-thead > tr > :is(th, td) { background: var(--ant-color-bg-container) !important; }
 
 /* list toolbar: switch on the left, search / filter / sort on the right, all on the gray panel */
 .app.concept .list-switch.ant-segmented { background: transparent; border: 0; padding: 0; }
@@ -203,8 +212,21 @@
 /* overview stat tiles: content left, arrow button bottom-right */
 .app.concept .panel-body .stat-btn { align-items: stretch; text-align: left; padding: var(--ds-space-sm) var(--ds-space); }
 .app.concept .panel-body .card:has(> .mini-tiles) > .card-head { min-height: var(--ds-control-height-sm); }
-/* the page panel fills the whole width; a side panel (Events…) takes 400px on the right */
-.app.concept .page.panel { width: 100%; }
+/* the page panel is at most 1700px wide (asked by design) and centred; the top bar stretches full width */
+.app.concept .page.panel { width: 100%; max-width: 1700px; margin-inline: auto; }
+/* with a side panel open (Events, Notes…): the side panel is docked to the right edge; the main panel keeps its
+   1700px limit and moves as little as possible: its left margin is the centring margin, cut down to what the
+   side panel (400 + gap) leaves free; only when that margin is gone does the main panel get narrower */
+.app.concept .panels:has(> .side-panel) > .page.panel.side-panel { margin-inline: auto 0; }
+/* on a shipment the side panel sticks to the shipment panel (gap marginXS) and the pair is centred together */
+.app.concept .panels:has(> .panel-shipment) > .page.panel.side-panel { margin-inline: 0 auto; }
+.app.concept .panels:has(> .panel-shipment):has(> .side-panel) > .page.panel.panel-shipment {
+  margin-left: max(0px, (100% - 1700px - 400px - var(--ds-space-xs)) / 2);
+}
+.app.concept .panels:has(> .side-panel) > .page.panel:not(.side-panel) {
+  margin-left: max(0px, min((100% - 1700px) / 2, 100% - 1700px - 400px - var(--ds-space-xs)));
+  margin-right: 0;
+}
 
 /* ---------- inside a shipment: same white/gray rule ---------- */
 /* view switches (Tasks scope, Locations, tab-like switches) sit on gray without a plate */
@@ -261,8 +283,6 @@
 .app.concept .do-head-concept > .do-head-line { width: auto; margin-inline: calc(var(--ds-space-md) * -1) !important; }
 /* order header: equal space above and below the title row (8px), content starts 20px under the line, as in the shipment */
 .app.concept .do-head-concept { margin-top: calc(var(--ds-space-xs) - var(--ds-space-md)); gap: var(--ds-space-xs) !important; margin-bottom: calc(var(--ds-space-md) - var(--ds-space-xs)); }
-/* menu expand arrow is pinned to the right with the same inset as the icon on the left (8px) */
-.app.concept :is(.global-menu, .side .ant-menu) .ant-menu-submenu-title { padding-inline-end: var(--ds-space-xs) !important; }
 /* table footer (More details) stays on the white card */
 .app.concept .panel-body .ant-table-footer { background: var(--ds-surface) !important; padding: var(--ds-space-sm) var(--ds-space) !important; }
 
@@ -680,3 +700,24 @@
 /* quick view of list rows (Figma GP / Quick view): the line between upcoming steps is gray/4 */
 .quick-steps .ant-steps-item-rail-wait { border-color: var(--ds-gray-4); }
 .quick-steps .ant-steps-item-wait .ant-steps-item-icon { background: var(--ds-gray-4); }
+
+/* Container Tracking: shipment Popconfirm, link in the title instead of the OK button */
+.ct-ship-pop .ant-popconfirm-buttons { display: none; }
+
+/* Quote results в стиле концепта (2026-12-14): active window — gray/1 + primary line; nested charges tree; filters in a white block */
+.qr-bd-sub.ant-collapse > .ant-collapse-item:not(#_) { border-bottom: 0; }
+.qr-bd-sub.ant-collapse .ant-collapse-header:not(#_) { padding-block: var(--ds-space-xxs); }
+.qr-bd-sub.ant-collapse .ant-collapse-content-box:not(#_) { padding: 0 0 0 var(--ds-space-lg) !important; }
+.qr-bd .ant-collapse-item-active > .ant-collapse-header > .ant-collapse-title,
+.qr-bd .ant-collapse-item-active > .ant-collapse-header .qr-bd-title { color: var(--ant-color-primary); }
+.qr-grid:not(#_) { gap: var(--ds-space-xs); margin-top: 0; }
+.qr-filter-box { background: transparent; border: 0; padding: 0; }
+/* the antd handle ring is a box-shadow (cleared globally) — draw it with a border */
+.qr-filters .ant-slider .ant-slider-handle:not(#_)::after { box-shadow: none; background: var(--ds-surface); border: var(--ant-line-width-bold) solid var(--ds-gray-8); box-sizing: border-box; }
+/* slider like QA (Figma Road filters): rail gray/3, track gray/8, handle — white with a gray/8 ring */
+.qr-filters .ant-slider .ant-slider-rail:not(#_), .qr-filters .ant-slider:hover .ant-slider-rail:not(#_) { background: var(--ds-gray-3); }
+.qr-filters .ant-slider .ant-slider-track:not(#_), .qr-filters .ant-slider:hover .ant-slider-track:not(#_) { background: var(--ds-gray-8); }
+.qr-filters .ant-slider .ant-slider-handle:not(#_)::before { display: none; }
+/* road quote card: distance centered above the transit time */
+.iq-mid { position: relative; }
+.iq-km { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; }
