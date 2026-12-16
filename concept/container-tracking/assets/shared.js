@@ -774,7 +774,7 @@
   function StatusTag({ s, withDelay = true }) {
     const sm = summarize(s);
     return html`<span style=${{ display: 'inline-flex', gap: 4 }}>
-      <${A.Tag} color=${sm.st.color} bordered=${false} style=${{ marginInlineEnd: 0, fontWeight: 500 }}>${sm.st.label}<//>
+      <${A.Tag} color=${sm.st.color} variant=${document.documentElement.classList.contains('trk-embed') ? 'outlined' : undefined} bordered=${document.documentElement.classList.contains('trk-embed')} style=${{ marginInlineEnd: 0, fontWeight: 500 }}>${sm.st.label}<//>
     </span>`;
   }
 

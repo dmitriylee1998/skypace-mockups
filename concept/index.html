@@ -2041,7 +2041,7 @@
 </style>
 <script src="design-system/theme.js?v=concept2"></script>
 <link rel="stylesheet" href="design-system/system.css?v=20261215" />
-<link rel="stylesheet" href="design-system/concept.css?v=176" />
+<link rel="stylesheet" href="design-system/concept.css?v=181" />
 </head>
 <body>
 <div id="root"></div>
@@ -2061,7 +2061,7 @@ const { useState, useEffect, useMemo, useRef, useCallback } = React;
 const {
   ConfigProvider, Button, Tag: AntTag, Menu, Breadcrumb, Avatar, Progress, Drawer, Form, Input, Select, DatePicker,
   InputNumber, Radio, Dropdown, Tabs, Divider, FloatButton, List, Tooltip, Table, Alert,
-  Popconfirm, Empty, Grid, message, Segmented, Upload, Modal, Checkbox, Space, Typography, Popover, AutoComplete, Skeleton, Slider, Collapse, Result, Flex, Steps, Descriptions, Badge, Card, Timeline,
+  Popconfirm, Empty, Grid, message, Segmented, Upload, Modal, Checkbox, Space, Typography, Popover, AutoComplete, Skeleton, Slider, Collapse, Result, Flex, Steps, Descriptions, Badge, Card, Timeline, Tree,
 } = antd;
 const I = icons;
 /* Status tags use only the Tag colors of the DS (Figma Tag outlined: green · blue · Primary · default · gold · red):
@@ -2394,7 +2394,7 @@ const RAIL = [
   ['Quote shipment', <I.FileSearchOutlined />, '/quote-shipments'], ['Overview', <I.HomeOutlined />, '/overview'],
   ['Action center', <I.CompassOutlined />, '/action-center/tasks'], ['Quote requests', <I.FileAddOutlined />, '/quote-requests'],
   ['Guest bookings', <I.MessageOutlined />, '/guest-bookings'], ['Dispatches', <Ic n="container" size={14} />, '/dispatches'],
-  ['Shipments', <Ic n="nav-ship" size={14} />, '/shipments'], ['Finances', <I.BankOutlined />, '/finances/receivables/billing'],
+  ['Shipments', <Ic n="nav-ship" size={14} />, '/shipments'], ['Drayages', <Ic n="truck" size={14} />, '/drayages'], ['Finances', <I.BankOutlined />, '/finances/receivables/billing'],
   ['Contacts', <I.ContactsOutlined />, '/contacts'], ['Rates', <I.StockOutlined />, '/rates'], ['Analytics', <I.FundOutlined />, '/analytics'],
 ];
 function Rail({ navKey, onToggle }) {
@@ -5233,6 +5233,7 @@ const NAV = [
   { key: '/guest-bookings', icon: <I.MessageOutlined />, label: 'Guest bookings' },
   { key: '/dispatches', icon: <Ic n="container" size={14} />, label: 'Dispatches' },
   { key: '/shipments', icon: <Ic n="nav-ship" size={14} />, label: 'Shipments' },
+  { key: '/drayages', icon: <Ic n="truck" size={14} />, label: 'Drayages' },
   { key: 'finances', icon: <I.BankOutlined />, label: 'Finances', children: [
     { key: 'fin-receivables', label: 'Receivables', children: [
       { key: '/finances/receivables/billing', label: 'Billing' }, { key: '/finances/receivables/transactions', label: 'Transactions' },
@@ -5828,6 +5829,7 @@ function DispatchesPage() {
 
 /* ---------- 7. Shipments ---------- */
 const SHIP_TABS = [['active', 'Active'], ['completed', 'Completed'], ['cancelled', 'Cancelled'], ['unverified', 'Unverified']];
+
 const SHIP_OPS = 'Max Regular Partner';
 const SHIPMENTS = [
   { id: 'SP-005550', bn: '5550', logo: 'logo-hapag', origin: 'Chicago, US', door: true, dep: ['ETD', '7 Nov, 20:28'], dest: 'Gdynia, PL', arr: ['ETA', '17 Dec, 07:44'], customer: 'Northwind Polymers', ops: SHIP_OPS, status: 'Confirmed', tracker: null, tasks: 2, alerts: 3 },
@@ -5838,9 +5840,9 @@ const SHIPMENTS = [
   { id: 'SP-005543', bn: '5543', logo: 'logo-one', origin: 'New York, US', dep: ['ETD', '8 Nov, 08:00'], dest: 'Shanghai, CN', arr: ['ETA', '9 Dec, 17:00'], customer: 'Maxton Shipping', ops: SHIP_OPS, status: 'Confirmed', tracker: null, tasks: 3, alerts: 2 },
   { id: 'SP-005542', bn: '5542', logo: 'carrier-logo', origin: 'New York, US', dep: ['ATD', '4 Nov, 12:00'], dest: 'Shanghai, CN', arr: ['ETA', '8 Nov, 12:00'], customer: 'Nordic Lines', ops: SHIP_OPS, status: 'In Transit', tracker: 'On the way to Discharge Port', tasks: 0, alerts: 2 },
   { id: 'SP-005540', bn: '5540', logo: 'logo-hapag', origin: 'Vancouver, CA', dep: ['ATD', '26 Oct, 00:00'], dest: 'Mundra, IN', arr: ['ETA', '20 Dec, 00:00'], customer: 'Pacific Timber Co', ops: SHIP_OPS, status: 'In Transit', tracker: 'Container(s) Outgated (full)', tasks: 1, alerts: 2 },
-].map((s) => ({ ...s, key: s.id, state: s.status === 'Pending' ? 'unverified' : s.status === 'Cancelled' ? 'cancelled' : 'active' }));
+].map((s) => ({ ...s, key: s.id, mode: 'fcl', path: SHIPMENT_PATH, state: s.status === 'Pending' ? 'unverified' : s.status === 'Cancelled' ? 'cancelled' : 'active' }));
 // layout of Dispatches · All (Figma 8102:321): KPI cards + tabs + table, with the shipments' data
-const SHIP_STATUS_COLOR = { Confirmed: 'primary', 'In Transit': 'blue', Pending: 'default', Cancelled: 'red' };
+const SHIP_STATUS_COLOR = { Confirmed: 'primary', 'In Transit': 'blue', Pending: 'default', Cancelled: 'red', 'Pending Confirmation': 'gold', 'In Progress': 'blue', Completed: 'green' };
 // quick view in the expanded row (spec «Shipments. Quick view»): Tracking, Key dates, Shipment information; a cancelled shipment gets an error alert on top
 // route: [kind, name, event, date, state] — stop rows ('stop') and transport rows ('truck' | 'ship'); state: done | now | plan
 const SHIP_QUICK = {
@@ -6013,7 +6015,7 @@ function ShipQuick({ s, onEvents }) {
           {cuts.length > 0 && <><Flex gap={token.marginSM}>{cuts.map((c) => <div key={c.key} style={{ flex: 1, minWidth: 0 }}>{c}</div>)}</Flex><Divider style={{ margin: 0 }} /></>}
           {stack(free)}
         </QuickCol>
-        <QuickCol open last title="Shipment information" extra={<Button size="small" type="link" onClick={() => go(SHIPMENT_PATH)}>Open shipment</Button>}>{grid([
+        <QuickCol open last title="Shipment information" extra={<Button size="small" type="link" onClick={() => go(s.path || SHIPMENT_PATH)}>Open shipment</Button>}>{grid([
           F('Booking number', s.bn ? `BN ${s.bn}` : 'TBD'), F('References', x.refs),
           F('Vessel / Voyage', x.vessel), F('Containers', x.boxes),
           F('Cargo', x.cargo), F('Created by', x.by), F('Created on', x.at),
@@ -6022,7 +6024,584 @@ function ShipQuick({ s, onEvents }) {
     </Flex>
   );
 }
-function ShipmentsPage() {
+/* =====================================================================
+   Drayage shipments (spec «Drayage», 4.3 Shipment list and 5 Shipment pages).
+   A drayage shipment is the inland part only: port / ramp ↔ door, booked by the customer on top of
+   their own ocean booking. List rows join the Shipments list (mode switch All modes / FCL / Drayage);
+   every shipment opens its own pages: Overview, Action center, Details, Transportation (Locations,
+   inland delivery / pickup), Operations, Accounting, People, Settings.
+   Built from antd components and theme tokens only.
+   ===================================================================== */
+const DR_OPS = 'Max Regular Partner';
+const DR_STATUS_COLOR = { 'Pending Confirmation': 'gold', Confirmed: 'primary', 'In Progress': 'blue', Completed: 'green', Cancelled: 'red' };
+// places: kind door → warehouse icon, port / ramp → port icon
+const DRAY_SHIPMENTS = [
+  { id: 'SP-005566', dir: 'Import', qty: 3, size: "40' HC", status: 'In Progress', customer: 'Northwind Polymers', ops: DR_OPS, tasks: 3, alerts: 2,
+    from: { city: 'Los Angeles, US', kind: 'port', note: 'Picked up 3 Dec, 06:30' }, to: { city: 'Riverside, US', kind: 'door', note: 'Delivery 4–7 Dec' },
+    terminal: 'Pier 300', termShort: 'Pier 300, LA', terminalCity: 'Los Angeles, US', terminalAddr: '300 Ferry St, Terminal Island, CA 90731, US', site: 'Riverside DC', siteCity: 'Riverside, CA, US', siteAddr: '6750 Central Ave, Riverside, CA 92504, US',
+    yard: 'Pier 300 (empty)', yardAddr: '300 Ferry St, Terminal Island, CA 90731, US', carrier: 'MSC', vessel: 'MSC [MSC Vessel]', voyage: '012E', bn: 'MEDUJ4471820', prefix: 'MSCU 55123',
+    commodity: 'Furniture, flat-packed', weight: '40,000 lb each', base: '2026-11-23', progress: [3, 3, 3, 2, 1, 0], money: [3030, 2640] },
+  { id: 'SP-005565', dir: 'Export', qty: 2, size: "20'", status: 'Pending Confirmation', customer: 'Blue Ocean Ltd', ops: DR_OPS, tasks: 0, alerts: 1,
+    from: { city: 'Fresno, US', kind: 'door', note: 'Requested 7 Dec, 08:00' }, to: { city: 'Oakland, US', kind: 'port', note: 'Cutoff 14 Dec, 17:00' },
+    terminal: 'Oakland International Container Terminal', terminalCity: 'Oakland, US', terminalAddr: '2800 7th St, Oakland, CA 94607, US', site: 'Fresno Packing Co', siteCity: 'Fresno, CA, US', siteAddr: '2450 S Cherry Ave, Fresno, CA 93706, US',
+    yard: 'SSA Empty Depot, Oakland', yardAddr: '1717 Middle Harbor Rd, Oakland, CA 94607, US', carrier: 'Maersk', vessel: 'MAERSK SENTOSA', voyage: '428E', bn: '263114725', prefix: 'MSKU 70421',
+    commodity: 'Dried fruit', weight: '18,000 kg each', base: '2026-12-03', progress: [0, 0, 0, 0], money: [2180, 1890] },
+  { id: 'SP-005564', dir: 'Export', qty: 4, size: "40' HC", status: 'Confirmed', customer: 'Maxton Shipping', ops: DR_OPS, tasks: 2, alerts: 2,
+    from: { city: 'Joliet, US', kind: 'door', note: 'Loading 1 Dec, 07:00' }, to: { city: 'Chicago, US (rail)', kind: 'port', note: 'Cutoff 3 Dec, 12:00' },
+    terminal: 'Chicago CSX 59th Street Ramp', terminalCity: 'Chicago, US', terminalAddr: '5900 S Wentworth Ave, Chicago, IL 60621, US', site: 'Maxton Joliet Plant', siteCity: 'Joliet, IL, US', siteAddr: '2101 Channahon Rd, Joliet, IL 60436, US',
+    yard: 'Maher CY, Chicago', yardAddr: '4400 W 45th St, Chicago, IL 60632, US', carrier: 'Hapag-Lloyd', vessel: 'HAPAG BERLIN', voyage: '047W', bn: 'HLCU5564', prefix: 'HLXU 81220',
+    commodity: 'Steel fittings', weight: '20,500 kg each', base: '2026-11-27', progress: [4, 0, 0, 0], money: [5120, 4480] },
+  { id: 'SP-005563', dir: 'Import', qty: 2, size: "40'", status: 'Confirmed', customer: 'Baltic Amber Trade', ops: 'User Booking PL', tasks: 0, alerts: 1,
+    from: { city: 'Newark, US', kind: 'port', note: 'LFD 24 Nov', warn: true }, to: { city: 'Edison, US', kind: 'door', note: 'Delivery 24 Nov, 08:00' },
+    terminal: 'Port Newark Container Terminal', terminalCity: 'Newark, US', terminalAddr: '241 Calcutta St, Newark, NJ 07114, US', site: 'Edison Warehouse 4', siteCity: 'Edison, NJ, US', siteAddr: '300 Raritan Center Pkwy, Edison, NJ 08837, US',
+    yard: 'Maher Terminals, Port Newark', yardAddr: '1210 Corbin St, Newark, NJ 07114, US', carrier: 'ONE', vessel: 'ONE APUS', voyage: '090E', bn: 'ONEY5563', prefix: 'ONEU 44718',
+    commodity: 'Amber goods', weight: '12,000 kg each', base: '2026-11-18', progress: [2, 2, 2, 0, 0, 0], money: [1860, 1610] },
+  { id: 'SP-005562', dir: 'Import', qty: 1, size: "20'", status: 'In Progress', customer: 'Nordic Lines', ops: DR_OPS, tasks: 1, alerts: 3,
+    from: { city: 'Savannah, US', kind: 'port', note: 'Picked up 20 Nov, 14:10' }, to: { city: 'Atlanta, US', kind: 'door', note: 'Delivery 23 Nov, 07:00' },
+    terminal: 'Garden City Terminal', terminalCity: 'Savannah, US', terminalAddr: '2 Main St, Garden City, GA 31408, US', site: 'Nordic Lines Atlanta', siteCity: 'Atlanta, GA, US', siteAddr: '1500 Fulton Industrial Blvd, Atlanta, GA 30336, US',
+    yard: 'Garden City Terminal (empty)', yardAddr: '2 Main St, Garden City, GA 31408, US', carrier: 'Maersk', vessel: 'MAERSK SEVILLE', voyage: '315E', bn: 'MAEU5562', prefix: 'MSKU 33018',
+    commodity: 'Textiles', weight: '14,000 kg', base: '2026-11-15', progress: [1, 1, 1, 1, 0, 0], money: [980, 840] },
+  { id: 'SP-005561', dir: 'Import', qty: 2, size: "40' HC", status: 'In Progress', customer: 'Tesla Inc', ops: DR_OPS, tasks: 0, alerts: 2,
+    from: { city: 'Long Beach, US', kind: 'port', note: 'Picked up 20 Nov, 07:40' }, to: { city: 'Fontana, US', kind: 'door', note: '1 of 2 delivered' },
+    terminal: 'Long Beach Container Terminal', terminalCity: 'Long Beach, US', terminalAddr: '201 S Pico Ave, Long Beach, CA 90802, US', site: 'Tesla Fontana Hub', siteCity: 'Fontana, CA, US', siteAddr: '10681 Production Ave, Fontana, CA 92337, US',
+    yard: 'Long Beach Container Terminal (empty)', yardAddr: '201 S Pico Ave, Long Beach, CA 90802, US', carrier: 'CMA CGM', vessel: 'CMA CARLOTTA', voyage: 'TY6789', bn: 'CMDU5561', prefix: 'CMAU 90412',
+    commodity: 'Battery modules', weight: '19,800 kg each', base: '2026-11-15', progress: [2, 2, 2, 2, 1, 0], money: [2340, 2010] },
+  { id: 'SP-005558', dir: 'Export', qty: 1, size: "40'", status: 'Completed', customer: 'Pacific Timber Co', ops: DR_OPS, tasks: 0, alerts: 0,
+    from: { city: 'Kent, US', kind: 'door', note: 'Loaded 19 Nov, 11:40' }, to: { city: 'Seattle, US', kind: 'port', note: 'Gated in 19 Nov, 15:20' },
+    terminal: 'Terminal 18, Seattle', terminalCity: 'Seattle, US', terminalAddr: '1050 SW Spokane St, Seattle, WA 98134, US', site: 'Pacific Timber Kent Mill', siteCity: 'Kent, WA, US', siteAddr: '22010 84th Ave S, Kent, WA 98032, US',
+    yard: 'Terminal 18 Empty Yard', yardAddr: '1050 SW Spokane St, Seattle, WA 98134, US', carrier: 'Hapag-Lloyd', vessel: 'HAPAG LISBON', voyage: '211W', bn: 'HLCU5558', prefix: 'HLXU 61009',
+    commodity: 'Softwood lumber', weight: '21,000 kg', base: '2026-11-15', progress: [1, 1, 1, 1], money: [1240, 1060] },
+].map((s) => ({
+  ...s, key: s.id, mode: 'drayage', path: '/drayages/' + s.id,
+  // the Shipments list reads these: search, filters and the expanded quick view
+  origin: s.from.city, dest: s.to.city, door: s.from.kind === 'door',
+  state: s.status === 'Pending Confirmation' ? 'unverified' : s.status === 'Completed' ? 'completed' : s.status === 'Cancelled' ? 'cancelled' : 'active',
+  boxes: `${s.qty} × ${s.size}`,
+}));
+const drById = (id) => DRAY_SHIPMENTS.find((s) => s.id === id);
+const drPlaceIcon = (kind) => (kind === 'door' ? 'warehouse' : 'port');
+
+/* ---------- milestones: one row per step of the drayage, counted per container ---------- */
+const drCtrs = (s) => range(s.qty, (i) => `${s.prefix}${4 + i}-${(i * 3 + 1) % 10}`);
+function drSteps(s) {
+  const exp = s.dir === 'Export';
+  const base = dayjs(s.base + 'T08:00');
+  const at = (d, h = 0) => base.add(d, 'day').add(h, 'hour');
+  const list = exp ? [
+    { key: 'booking', title: 'Booking confirmed', note: `Drayage, ${s.carrier === 'Maersk' ? 'Skypace' : 'Skypace'}`, one: true, when: at(0, 7) },
+    { key: 'empty', title: `Empty picked up at ${s.yard}`, note: `Export pickup, earliest release ${at(2).format('D MMM')}`, when: at(3, 1), ctr: 'Picked up' },
+    { key: 'loaded', title: `Loaded at ${s.site}`, note: `Export pickup, live load`, when: at(4, 3), ctr: 'Loaded' },
+    { key: 'gated', title: `Gated in full at ${s.terminal}`, note: `Export pickup, port cutoff ${at(7, 9).format('D MMM, HH:mm')}`, when: at(4, 8), ctr: 'Gated in' },
+  ] : [
+    { key: 'booking', title: 'Booking confirmed', note: 'Drayage, Skypace', one: true, when: at(0, 7) },
+    { key: 'vessel', title: `Vessel arrived at ${s.terminal}`, note: `Your ocean booking, ${s.vessel} ${s.voyage}`, one: true, when: at(9, -2) },
+    { key: 'release', title: 'Released for pickup', note: 'Line and customs releases, Skypace', one: true, when: at(10, 3) },
+    { key: 'pickup', title: `Picked up at ${s.terminal}`, note: `Import delivery, last free day ${at(14).format('D MMM')}`, when: at(10, -2), ctr: 'Picked up' },
+    { key: 'deliver', title: `Delivered to ${s.site}`, note: `Import delivery, deliveries ${at(11).format('D')}–${at(14).format('D MMM')}`, when: at(11, 1), ctr: 'Delivered' },
+    { key: 'empty', title: 'Empty returned', note: `Import delivery, line free time ends ${at(18).format('D MMM')} (est.)`, when: at(13), ctr: 'Returned' },
+  ];
+  const ctrs = drCtrs(s);
+  return list.map((m, i) => {
+    const done = Math.min(s.progress[i] ?? 0, s.qty);
+    const state = done >= s.qty ? 'done' : done > 0 || (i > 0 && (s.progress[i - 1] ?? 0) >= s.qty && s.status === 'In Progress') ? 'progress' : 'next';
+    const rows = ctrs.map((c, k) => (k < done
+      ? { key: c, ctr: c, st: m.ctr || 'Done', color: 'green', at: m.when.add(k * 5, 'hour'), when: m.when.add(k * 5, 'hour').format('D MMM, HH:mm') }
+      : k === done && state === 'progress' ? { key: c, ctr: c, st: 'In progress', color: 'blue', when: `Next: ${m.when.add(k + 1, 'day').format('D MMM, HH:mm')}` }
+        : { key: c, ctr: c, st: 'Planned', color: 'default', when: m.when.add(k + 2, 'day').format('D MMM') }));
+    return { ...m, i, done, state, rows };
+  });
+}
+const drNext = (steps) => steps.find((m) => m.state !== 'done');
+
+/* ---------- blocks ---------- */
+// white block: title (+ link) on top, content under it; border colorBorderSecondary, 12/16
+function DrCard({ title, count, extra, children, gap }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography;
+  // title on top with a line under it edge to edge, content under it; border colorBorderSecondary, 12/16
+  return (
+    <Flex vertical style={{ background: token.colorBgContainer, border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG, minWidth: 0 }}>
+      {(title || extra) && <Flex align="center" justify="space-between" gap={token.marginXS} style={{ minHeight: token.controlHeightSM, padding: `${token.paddingXS}px ${token.padding}px`, borderBottom: `${token.lineWidth}px solid ${token.colorBorderSecondary}` }}>
+        <Flex align="center" gap={token.marginXS}><Text strong>{title}</Text>{count != null && <Tag bordered={false}>{count}</Tag>}</Flex>{extra}</Flex>}
+      <Flex vertical gap={gap ?? token.marginSM} style={{ padding: `${token.paddingSM}px ${token.padding}px` }}>{children}</Flex>
+    </Flex>
+  );
+}
+// gray block inside a card
+function DrInset({ children, gap, style }) {
+  const { token } = antd.theme.useToken();
+  return <Flex vertical gap={gap ?? token.marginXS} style={{ background: 'var(--ds-gray-1)', border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG, padding: `${token.paddingSM}px ${token.padding}px`, ...style }}>{children}</Flex>;
+}
+const DrLink = ({ onClick, to, arrow, children }) => <Button type="link" size="small" style={{ paddingInline: 0 }} onClick={onClick || (() => go(to))} iconPlacement="end" icon={arrow ? <I.ArrowRightOutlined /> : undefined}>{children}</Button>;
+function DrField({ label, value, children }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography;
+  return <Flex vertical style={{ minWidth: 0 }}><Text type="secondary" style={{ fontSize: token.fontSizeSM }}>{label}</Text>{children || <Text>{value || '—'}</Text>}</Flex>;
+}
+const drStepIcon = (state, token) => (state === 'done'
+  ? <I.CheckCircleFilled style={{ color: token.colorSuccess, fontSize: token.fontSizeLG }} />
+  : state === 'progress' ? <I.LoadingOutlined style={{ color: token.colorPrimary, fontSize: token.fontSizeLG }} />
+    : <span style={{ width: token.fontSizeLG, height: token.fontSizeLG, flex: 'none', borderRadius: '50%', border: `${token.lineWidthBold}px solid ${token.colorBorder}` }} />);
+
+/* ---------- shell: shipment header + drayage menu ---------- */
+const drSide = (s) => {
+  const exp = s.dir === 'Export';
+  return [
+    { key: 'overview', icon: <Ic n="truck" size={16} />, label: 'Overview' },
+    { key: 'action', icon: <I.CompassOutlined />, label: 'Action center', children: [{ key: 'tasks', label: 'Tasks' }, { key: 'notifications', label: 'Notifications' }] },
+    { key: 'details', icon: <Ic n="container" size={16} />, label: 'Details', children: [{ key: 'location', label: exp ? 'Pickup location' : 'Delivery location' }, { key: 'cargo', label: 'Cargo' }, { key: 'containers', label: 'Containers' }, { key: 'documents', label: 'Documents' }] },
+    { key: 'transport', icon: <I.GlobalOutlined />, label: 'Transportation', children: [{ key: 'locations', label: 'Locations' }, { key: 'inland', label: exp ? 'Export inland pickup' : 'Import inland delivery' }] },
+    { key: 'ops', icon: <I.ControlOutlined />, label: 'Operations', children: [{ key: 'services', label: 'Services' }] },
+    { key: 'acc', icon: <I.DollarCircleOutlined />, label: 'Accounting', children: [{ key: 'charges', label: 'Cost tracking' }, { key: 'billing', label: 'Billing' }] },
+    { key: 'people', icon: <I.TeamOutlined />, label: 'People' },
+    { key: 'settings', icon: <I.SettingOutlined />, label: 'Settings' },
+  ];
+};
+const DR_PARENT = { tasks: 'action', notifications: 'action', location: 'details', cargo: 'details', containers: 'details', documents: 'details', locations: 'transport', inland: 'transport', services: 'ops', charges: 'acc', billing: 'acc' };
+const DR_SUFFIX = { overview: '/overview', tasks: '/action-center/tasks', notifications: '/action-center/notifications', location: '/location', cargo: '/cargo', containers: '/containers', documents: '/documents',
+  locations: '/transportation/locations', inland: '/transportation/inland', services: '/additional-services', charges: '/charges', billing: '/billing', people: '/people', settings: '/settings' };
+const drTitle = (s, key) => (key === 'overview' ? 'Overview' : drSide(s).flatMap((i) => i.children || [i]).find((i) => i.key === key)?.label);
+
+function DrHeader({ s }) {
+  const { Text } = Typography;
+  const sm = { fontSize: TOKEN.fontSizeSM };
+  const steps = drSteps(s);
+  const first = steps[s.dir === 'Export' ? 1 : 3]; const last = steps[steps.length - 1];
+  const meta = (icon, text, tip) => (
+    <Flex align="center" gap={TOKEN.marginXS} style={{ minWidth: 0 }}>
+      <Flex style={{ color: TOKEN.colorTextSecondary, flex: 'none' }}>{icon}</Flex>
+      <Tooltip title={tip}><Text type="secondary" ellipsis style={sm}>{text}</Text></Tooltip>
+    </Flex>
+  );
+  const [a, b] = s.dir === 'Export' ? [[s.site, s.siteCity, 'warehouse'], [s.terminal, s.terminalCity, 'port']] : [[s.terminal, s.terminalCity, 'port'], [s.site, s.siteCity, 'warehouse']];
+  return (
+    <div className="page-header">
+      <PanelHead crumbs={[{ title: 'Drayages', to: '/drayages' }, { title: s.id }]} extra={<Flex align="center" gap={TOKEN.marginLG} style={{ minWidth: 0 }}>
+        <Flex className="ph-meta" align="center" gap={TOKEN.marginLG} wrap justify="flex-end">
+          <Flex align="center" gap={TOKEN.marginXS}>
+            {meta(<Ic n={a[2]} size={14} />, `${a[0]}, ${a[1]}`)}
+            <ChevronIcon dir="right" style={{ fontSize: TOKEN.fontSizeSM, color: TOKEN.colorTextTertiary }} />
+            {meta(<Ic n={b[2]} size={14} />, `${b[0]}, ${b[1]}`)}
+          </Flex>
+          {meta(<I.CalendarOutlined />, `${first.when.format('D MMM')} – ${last.when.format('D MMM')}`, 'Planned drayage window')}
+          {meta(<Ic n="ship" size={14} />, `${s.vessel}, voyage ${s.voyage}`, `Ocean booking ${s.bn}, ${s.carrier}`)}
+          {meta(<I.TeamOutlined />, s.customer, `Ops: ${s.ops}`)}
+        </Flex>
+        <ShipmentActions />
+      </Flex>}>
+        <Tag color={DR_STATUS_COLOR[s.status]} variant="outlined" style={{ marginInline: `${TOKEN.marginXS}px 0` }}>{s.status}</Tag>
+      </PanelHead>
+    </div>
+  );
+}
+function DrShell({ s, selected, children }) {
+  const items = drSide(s);
+  const [openKeys, setOpenKeys] = useState(() => [DR_PARENT[selected]].filter(Boolean));
+  return (
+    <>
+      <DrHeader s={s} />
+      <div className="columns">
+        <aside className="side">
+          <Menu mode="inline" expandIcon={({ isOpen }) => <ExpandArrow open={isOpen} />} items={items} openKeys={openKeys} onOpenChange={setOpenKeys} selectedKeys={[selected]} inlineIndent={24}
+            onClick={({ key }) => DR_SUFFIX[key] && go(s.path + DR_SUFFIX[key])} />
+        </aside>
+        <div className="content-wrap dr-content"><div className="cn-wrap">
+          <Flex vertical className="do-head-concept shipment-title-row">
+            <Flex align="center"><Typography.Title level={5} className="shipment-page-title" style={{ margin: 0 }}>{drTitle(s, selected)}</Typography.Title></Flex>
+            <Divider className="do-head-line" style={{ margin: 0 }} />
+          </Flex>
+          {children}
+        </div></div>
+      </div>
+    </>
+  );
+}
+
+/* ---------- Overview ---------- */
+// Route, the same block as the Tracker of the shipment's inland transport (ShipmentTracker): Departure — legs — Arrival,
+// the two ends with their dates under the rail, key dates of the drayage in a row under a line
+function DrJourney({ s, steps }) {
+  const exp = s.dir === 'Export';
+  const st = (c) => c.split(', ')[1];
+  const site = `${s.site}, ${st(s.siteCity)}`; const term = s.termShort || s.terminal;
+  const reached = (m) => m.done > 0;
+  const f = (d) => d.format('DD MMM, HH:mm');
+  // drayage legs: export — empty out → loading → gate in; import — pickup → delivery → empty return
+  const legs = exp
+    ? [{ key: 'empty', label: `Empty to ${s.site}`, done: reached(steps[1]) }, { key: 'full', label: `Full to ${s.terminal}`, done: reached(steps[3]) }]
+    : [{ key: 'full', label: `Full to ${s.site}`, done: reached(steps[3]) }, { key: 'empty', label: `Empty to ${s.yard}`, done: reached(steps[5]) }];
+  const from = exp ? { name: site, label: reached(steps[2]) ? 'Loaded' : 'Loading', at: steps[2].when } : { name: term, label: reached(steps[3]) ? 'Picked up' : 'Pickup', at: steps[3].when };
+  const to = exp ? { name: term, label: reached(steps[3]) ? 'Gated in' : 'ETA', at: steps[3].when } : { name: site, label: steps[4].done >= s.qty ? 'Delivered' : 'ETA', at: steps[4].when.add(steps[4].done >= s.qty ? 0 : 3, 'day') };
+  const dates = exp
+    ? [['Earliest CY Empty Release', f(steps[1].when.add(-1, 'day'))], ['Earliest CTO Full Drop Date', f(steps[3].when.add(-1, 'day'))], ['Port Cutoff', f(steps[3].when.add(3, 'day').hour(16))], ['VGM Cutoff', f(steps[3].when.add(2, 'day').hour(16))], ['Doc Cutoff', f(steps[3].when.add(2, 'day').hour(12))]]
+    : [['Available for pickup', f(steps[2].when)], ['Last Free Day', f(steps[3].when.add(4, 'day').hour(23).minute(59))], ['Delivery window', `${steps[4].when.format('DD MMM')} – ${steps[4].when.add(3, 'day').format('DD MMM')}`], ['Empty return by', f(steps[5].when.add(4, 'day').hour(17))], ['Line free time ends', f(steps[5].when.add(4, 'day').hour(23).minute(59))]];
+  return (
+    <section className="card-flat qa-tracker-summary">
+      {/* title with a line under it, as the other cards on the page */}
+      <Flex align="center" style={{ minHeight: TOKEN.controlHeightSM, padding: `${TOKEN.paddingXS}px ${TOKEN.padding}px`, borderBottom: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}` }}><Typography.Text strong>Route</Typography.Text></Flex>
+      <div className="qa-route-body">
+        <div className="qa-route-rail" aria-label="Drayage route progress">
+          <Tag className="qa-route-end">Departure</Tag>
+          {legs.map((leg, i) => <React.Fragment key={leg.key}><div className={'qa-route-link' + (!leg.done ? ' pending' : '')} /><Tooltip title={leg.label}><span className={'qa-route-mode' + (!leg.done ? ' pending' : '')} aria-label={leg.label}><Ic n="truck" size={20} /></span></Tooltip>{i < legs.length - 1 && <span className={'qa-route-dot' + (!legs[i + 1].done ? ' pending' : '')} />}</React.Fragment>)}
+          <div className={'qa-route-link' + (legs[legs.length - 1].done ? '' : ' pending')} /><Tag className="qa-route-end arrival">Arrival</Tag>
+        </div>
+        <div className="qa-route-places"><div><h3>{from.name}</h3><span className="muted">{from.label} <span className="qa-route-date">{f(from.at)}</span></span></div><div><h3>{to.name}</h3><span className="muted">{to.label} <span className="qa-route-date">{f(to.at)}</span></span></div></div>
+        <div className="qa-cutoffs">{dates.map(([l, v]) => <div key={l} className="qa-cutoff"><div className="qa-cutoff-label"><span>{l}</span></div><span>{v}</span></div>)}</div>
+      </div>
+    </section>
+  );
+}
+function DrSummary({ s }) {
+  const { token } = antd.theme.useToken(); const { Row, Col } = antd;
+  const exp = s.dir === 'Export';
+  const f = [['Containers', s.boxes], ['Commodity', s.commodity], ['Cargo weight', s.weight], ['Ocean booking', `${s.bn}, ${s.carrier}`],
+    ['Service', `${s.dir}, live ${exp ? 'load' : 'unload'}`], [exp ? 'Pick up at' : 'Deliver to', `${s.site}, ${s.siteCity.split(',').slice(1, 2).join('').trim() || s.siteCity}`], ['Name on the B/L', s.customer], ['Ops owner', s.ops]];
+  return (
+    <DrCard title="Shipment summary" extra={<DrLink to={s.path + DR_SUFFIX.location}>All details</DrLink>}>
+      <Row gutter={[token.margin, token.marginSM]}>{f.map(([l, v]) => <Col key={l} xs={12} lg={6}><DrField label={l} value={v} /></Col>)}</Row>
+    </DrCard>
+  );
+}
+function DrMilestones({ s, steps }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography;
+  const [open, setOpen] = useState(() => steps.filter((m) => m.state === 'progress' && !m.one).slice(-1).map((m) => m.key));
+  const all = open.length === steps.length;
+  const toggle = (k) => setOpen((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k]));
+  return (
+    <DrCard title="Milestones" gap={0} extra={<DrLink onClick={() => setOpen(all ? [] : steps.map((m) => m.key))}>{all ? 'Collapse all' : 'Expand all'}</DrLink>}>
+      {steps.map((m, i) => {
+        const on = open.includes(m.key);
+        return (
+          <Flex key={m.key} vertical style={{ borderTop: i ? `${token.lineWidth}px solid ${token.colorSplit}` : 'none', paddingTop: i ? token.paddingSM : 0, paddingBottom: i < steps.length - 1 ? token.paddingSM : 0 }}>
+            <Flex align="center" gap={token.marginSM} role="button" tabIndex={0} onClick={() => toggle(m.key)} onKeyDown={(e) => e.key === 'Enter' && toggle(m.key)} style={{ cursor: 'pointer' }}>
+              {drStepIcon(m.state, token)}
+              <Flex vertical style={{ flex: 1, minWidth: 0 }}>
+                <Text>{m.title}</Text>
+                <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>{m.note}</Text>
+              </Flex>
+              {m.one || m.state === 'done'
+                ? <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>{m.state === 'done' ? m.when.format('D MMM, HH:mm') : 'Planned ' + m.when.format('D MMM')}</Text>
+                : <Flex align="center" gap={token.marginSM} style={{ width: 180 }}>
+                  <Text type="secondary" style={{ fontSize: token.fontSizeSM, whiteSpace: 'nowrap' }}>{m.done} of {s.qty}</Text>
+                  <Progress percent={(m.done / s.qty) * 100} showInfo={false} size="small" style={{ flex: 1, margin: 0 }} />
+                </Flex>}
+              <Text type="secondary"><ExpandArrow open={on} /></Text>
+            </Flex>
+            {on && <Flex vertical gap={token.marginXS} style={{ marginTop: token.marginSM }}>
+              <Table size="small" pagination={false} rowKey="key" dataSource={m.rows}
+                columns={[{ title: 'Container', dataIndex: 'ctr', width: '30%' }, { title: 'Status', dataIndex: 'st', width: '25%', render: (v, r) => <StateTag color={r.color}>{v}</StateTag> }, { title: 'When', dataIndex: 'when' }]} />
+              {!m.one && <div><DrLink arrow to={s.path + DR_SUFFIX.inland}>Open {s.dir === 'Export' ? 'Export inland pickup' : 'Import inland delivery'}</DrLink></div>}
+            </Flex>}
+          </Flex>
+        );
+      })}
+    </DrCard>
+  );
+}
+function DrMoney({ s }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography;
+  const [ar, ap] = s.money; const profit = ar - ap;
+  const usd = (n) => `$${n.toLocaleString('en-US')}`;
+  const per = Math.round(ar / s.qty);
+  const tiles = [['Revenue (AR)', usd(ar), `Budget ${usd(ar)}, ${s.qty} × ${usd(per)}`], ['Costs (AP)', usd(ap), `Budget ${usd(ap)}, no extras yet`], ['Profit', usd(profit), `${((profit / ar) * 100).toFixed(1)}% of revenue`, true]];
+  return (
+    <DrCard title="Costs and revenue" extra={<DrLink to={s.path + DR_SUFFIX.charges}>Open Accounting</DrLink>}>
+      <Flex gap={token.marginXS} wrap>
+        {tiles.map(([l, v, n, ok]) => (
+          <DrInset key={l} gap={token.marginXXS} style={{ flex: '1 1 160px' }}>
+            <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>{l}</Text>
+            <Text strong style={{ fontSize: token.fontSizeHeading4, color: ok ? token.colorSuccess : undefined }}>{v}</Text>
+            <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>{n}</Text>
+          </DrInset>
+        ))}
+      </Flex>
+    </DrCard>
+  );
+}
+function drTodos(s, steps) {
+  const ctrs = drCtrs(s); const next = drNext(steps);
+  if (s.status === 'Completed') return [];
+  if (s.status === 'Pending Confirmation') return [
+    { title: 'Confirm the shipment', due: 'Due today, 17:00', late: true },
+    { title: 'Add CTO location', due: `Due ${steps[1].when.format('D MMM')}` },
+  ];
+  return [
+    { title: `Record ${s.dir === 'Export' ? 'loading' : 'unloading'}, ${ctrs[Math.min(next?.done || 0, s.qty - 1)]}`, due: `Due today, 11:40, before waiting time`, late: true },
+    { title: `Confirm next move, ${ctrs[Math.min((next?.done || 0) + 1, s.qty - 1)]}`, due: 'Due today, 17:00' },
+    { title: `Book ${s.dir === 'Export' ? 'gate-in' : 'empty return'} slot, ${ctrs[0]}`, due: `Due ${steps[steps.length - 1].when.format('D MMM')}` },
+  ].slice(0, s.tasks || 2);
+}
+function DrTodo({ s, steps }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography;
+  const list = drTodos(s, steps);
+  return (
+    <DrCard title="To do" count={list.length} extra={<DrLink to={s.path + DR_SUFFIX.tasks}>All tasks</DrLink>}>
+      {list.length ? list.map((t, i) => (
+        <React.Fragment key={t.title}>
+          {i > 0 && <Divider style={{ margin: 0 }} />}
+          <Flex align="center" gap={token.marginXS} role="button" tabIndex={0} style={{ cursor: 'pointer' }} onClick={() => go(s.path + DR_SUFFIX.tasks)} onKeyDown={(e) => e.key === 'Enter' && go(s.path + DR_SUFFIX.tasks)}>
+            <Flex vertical style={{ flex: 1, minWidth: 0 }}>
+              <Text strong>{t.title}</Text>
+              {/* overdue: plain text, a red alert icon next to it */}
+              <Flex align="center" gap={token.marginXXS}>
+                {t.late && <I.ExclamationCircleOutlined style={{ color: token.colorError, fontSize: token.fontSizeSM }} />}
+                <Text type={t.late ? undefined : 'secondary'} style={{ fontSize: token.fontSizeSM }}>{t.due}</Text>
+              </Flex>
+            </Flex>
+            <Button size="small" icon={<ChevronIcon dir="right" style={{ fontSize: token.fontSizeSM }} />} aria-label={`Open ${t.title}`} onClick={(e) => { e.stopPropagation(); go(s.path + DR_SUFFIX.tasks); }} />
+          </Flex>
+        </React.Fragment>
+      )) : <Text type="secondary">Nothing to do</Text>}
+    </DrCard>
+  );
+}
+function DrDates({ s, steps }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography;
+  const exp = s.dir === 'Export';
+  const rows = exp
+    ? [[steps[3].when.add(3, 'day').hour(12), 'Port cutoff', `${s.terminal}, all ${s.qty} containers gated in`, true], [steps[3].when.add(2, 'day').hour(12), 'Document cutoff', `${s.carrier}, shipping instructions`], [steps[3].when.add(2, 'day').hour(16), 'VGM cutoff', `${s.carrier}, VGM per container`]]
+    : [[steps[3].when.add(4, 'day'), 'Last free day', `${s.terminal}, container 3 pickup ${steps[3].when.add(1, 'day').format('HH:mm')}, delivery ${steps[4].when.format('HH:mm')}`, true, 1], [steps[5].when.add(4, 'day'), 'Line free time ends (est.)', `${s.carrier} detention, all ${s.qty} empties back`]];
+  return (
+    <DrCard title="Key dates" extra={<DrLink onClick={() => message.info('All key dates open in the calendar')}>Show all ({rows.length + 5})</DrLink>}>
+      {/* as Latest updates: day tile on the left, the date's event next to it */}
+      {rows.map(([d, title, note, warn, more]) => (
+        <Flex key={title} gap={token.marginSM} align="start">
+          <IpDayTile at={d} bordered />
+          <Flex vertical gap={token.marginXXS} style={{ flex: 1, minWidth: 0 }}>
+            <Flex align="center" gap={token.marginXS} style={{ minWidth: 0 }}>
+              <Text strong ellipsis={{ tooltip: title }}>{title}</Text>
+              {more && <Tag style={{ marginInlineEnd: 0 }}>+{more}</Tag>}
+            </Flex>
+            <Text type="secondary" ellipsis={{ tooltip: note }} style={{ fontSize: token.fontSizeSM }}>{note}</Text>
+          </Flex>
+        </Flex>
+      ))}
+    </DrCard>
+  );
+}
+const DR_SERVICES = (exp) => [
+  { icon: <I.SwapOutlined />, title: 'Transloading', price: 'From $350 per container', by: 'Order by 6 Dec, before last pickup', warn: false },
+  { icon: <I.TeamOutlined />, title: exp ? 'Loading crew' : 'Unloading crew', price: '$250 per container', by: `Order 24 h before ${exp ? 'loading' : 'delivery'}` },
+  { icon: <I.SafetyCertificateOutlined />, title: 'Cargo insurance', price: '0.25% of cargo value, min. $75', by: 'Order by 6 Dec, before last pickup', warn: true },
+];
+// as the service cards on the Services page (ServiceCard): icon tile, name and price, description, dark Add button
+function DrServices({ s }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography;
+  const [added, setAdded] = useState([]);
+  const tile = token.controlHeightLG;
+  return (
+    <DrCard title="Add services" extra={<DrLink to={s.path + DR_SUFFIX.services}>All services</DrLink>}>
+      {DR_SERVICES(s.dir === 'Export').map((x, i) => (
+        <React.Fragment key={x.title}>
+          {i > 0 && <Divider style={{ margin: 0 }} />}
+          <Flex gap={token.marginSM} align="flex-start">
+            <Flex align="center" justify="center" style={{ width: tile, height: tile, flex: 'none', boxSizing: 'border-box', borderRadius: token.borderRadiusLG, background: 'var(--ds-gray-1)', border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`, fontSize: token.fontSizeLG, color: token.colorText }}>{x.icon}</Flex>
+            <Flex vertical gap={token.marginXXS} style={{ flex: 1, minWidth: 0 }}>
+              <Text strong>{x.title}</Text>
+              <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>{x.price}</Text>
+            </Flex>
+            {added.includes(x.title)
+              ? <Tag color="processing" variant="outlined" style={{ marginInlineEnd: 0 }}>Requested</Tag>
+              : <Tooltip title={`Add ${x.title}`}><Button size="small" icon={<I.PlusOutlined />} aria-label={`Add ${x.title}`} onClick={() => { setAdded([...added, x.title]); message.success(`${x.title} added`); }} /></Tooltip>}
+          </Flex>
+        </React.Fragment>
+      ))}
+    </DrCard>
+  );
+}
+function drUpdates(s, steps) {
+  const out = [];
+  steps.forEach((m) => m.rows.filter((r) => r.color === 'green').forEach((r, k) => {
+    if (m.one && k) return;
+    out.push({ at: r.at, title: m.one ? m.title : `Container ${r.ctr} ${r.st.toLowerCase()} at ${m.title.split(' at ').pop().replace(/^(Delivered to |Empty returned)/, '') || s.site}`, by: m.one ? m.note : `${m.when.format('HH:mm')}, Bayside Drayage, by phone` });
+  }));
+  return out.filter((x) => x.at).sort((a, b) => b.at - a.at).slice(0, 5);
+}
+function DrUpdates({ s, steps }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography;
+  const list = drUpdates(s, steps);
+  const days = [];
+  list.forEach((x) => { const k = x.at.format('YYYY-MM-DD'); const last = days[days.length - 1]; if (last && last.k === k) last.list.push(x); else days.push({ k, at: x.at, list: [x] }); });
+  return (
+    <DrCard title="Latest updates" extra={<DrLink to={s.path + DR_SUFFIX.notifications}>All activity</DrLink>}>
+      {days.length ? days.map((d) => (
+        <Flex key={d.k} gap={token.marginSM} align="start">
+          <IpDayTile at={d.at} bordered />
+          <Flex vertical gap={token.marginXS} style={{ flex: 1, minWidth: 0 }}>
+            {d.list.map((x, i) => (
+              <Flex key={i} vertical gap={token.marginXXS} style={{ minWidth: 0, minHeight: token.sizeXXL + token.sizeXXS }}>
+                <Text strong ellipsis={{ tooltip: x.title }}>{x.title}</Text>
+                <Text type="secondary" ellipsis style={{ fontSize: token.fontSizeSM }}>{x.at.format('HH:mm')}, {x.by.replace(/^\d\d:\d\d, /, '')}</Text>
+              </Flex>
+            ))}
+          </Flex>
+        </Flex>
+      )) : <Text type="secondary">No updates yet</Text>}
+    </DrCard>
+  );
+}
+function DrOverview({ s }) {
+  const { token } = antd.theme.useToken();
+  const steps = drSteps(s);
+  return (
+    <Flex gap={token.marginXS} align="flex-start" wrap>
+      <Flex vertical gap={token.marginXS} style={{ flex: '1 1 560px', minWidth: 0 }}>
+        {s.status === 'Pending Confirmation' && <Alert type="warning" showIcon title="The carrier has not confirmed this shipment yet" description="Partner confirms when the booking number, ocean carrier, cargo, inland information, CY and CTO locations and cutoffs are provided." />}
+        <DrJourney s={s} steps={steps} />
+        <DrSummary s={s} />
+        <DrMilestones s={s} steps={steps} />
+        <DrMoney s={s} />
+      </Flex>
+      <Flex vertical gap={token.marginXS} style={{ flex: '0 1 300px', minWidth: 260 }}>
+        <DrTodo s={s} steps={steps} />
+        <DrDates s={s} steps={steps} />
+        <DrServices s={s} />
+        <DrUpdates s={s} steps={steps} />
+      </Flex>
+    </Flex>
+  );
+}
+
+/* ---------- Transportation, Locations (spec 5.9): route blocks on the left, journey / info / cutoffs / free time on the right ---------- */
+function DrLocCard({ s, name, addr, fields, rows }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography; const { Row, Col } = antd;
+  const [open, setOpen] = useState(false);
+  return (
+    <DrInset gap={token.marginXS}>
+      <Flex align="flex-start" gap={token.marginXS}>
+        <Flex vertical style={{ flex: 1, minWidth: 0 }}><Text strong>{name}</Text><Text type="secondary">{addr}</Text></Flex>
+        <Tooltip title="Edit"><Button color="primary" variant="link" icon={<I.EditOutlined />} aria-label={`Edit ${name}`} onClick={() => message.info('Edit location')} /></Tooltip>
+      </Flex>
+      <Divider style={{ margin: 0 }} />
+      <Flex align="center" gap={token.marginXS}>
+        <Row gutter={[token.margin, token.marginXS]} style={{ flex: 1 }}>{fields.map(([l, v]) => <Col key={l} span={24 / fields.length}><DrField label={l} value={v} /></Col>)}</Row>
+        <Button type="text" size="small" icon={<ExpandArrow open={open} />} aria-label={open ? 'Hide containers' : 'Show containers'} onClick={() => setOpen(!open)} />
+      </Flex>
+      {open && <Table size="small" pagination={false} rowKey="key" dataSource={rows}
+        columns={[{ title: 'Container', dataIndex: 'ctr', width: '35%' }, { title: 'Status', dataIndex: 'st', width: '25%', render: (v, r) => <StateTag color={r.color}>{v}</StateTag> }, { title: 'When', dataIndex: 'when' }]} />}
+    </DrInset>
+  );
+}
+function DrLocations({ s }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography;
+  const steps = drSteps(s); const exp = s.dir === 'Export';
+  const count = (m, verb) => `${m.done} of ${s.qty} ${verb}`;
+  const blocks = exp ? [
+    { title: 'Empty pickup', add: 'Add container yard', cards: [{ name: s.yard, addr: s.yardAddr, fields: [['Earliest release', steps[1].when.add(-1, 'day').format('D MMM, HH:mm')], ['Status', count(steps[1], 'gated out')]], rows: steps[1].rows }] },
+    { title: 'Loading location', cards: [{ name: s.site, addr: s.siteAddr, fields: [['Loading date', steps[2].when.format('D MMM, HH:mm')], ['Status', count(steps[2], 'loaded')]], rows: steps[2].rows }] },
+    { title: 'Gated in', add: 'Add terminal', cards: [{ name: s.terminal, addr: s.terminalAddr, fields: [['Earliest CTO full drop', steps[3].when.add(-1, 'day').format('D MMM, HH:mm')], ['Terminal cutoff date', steps[3].when.add(3, 'day').hour(18).format('D MMM, HH:mm')], ['Status', count(steps[3], 'gated in')]], rows: steps[3].rows }] },
+  ] : [
+    { title: 'Full pickup', add: 'Add terminal', cards: [{ name: s.terminal, addr: s.terminalAddr, fields: [['Available', steps[2].when.format('D MMM, HH:mm')], ['Last free day', steps[3].when.add(4, 'day').format('D MMM')], ['Status', count(steps[3], 'picked up')]], rows: steps[3].rows }] },
+    { title: 'Unloading location', cards: [{ name: s.site, addr: s.siteAddr, fields: [['Delivery window', `${steps[4].when.format('D')}–${steps[4].when.add(3, 'day').format('D MMM')}`], ['Status', count(steps[4], 'delivered')]], rows: steps[4].rows }] },
+    { title: 'Empty return', add: 'Add container yard', cards: [{ name: s.yard, addr: s.yardAddr, fields: [['Return by', steps[5].when.add(4, 'day').format('D MMM')], ['Status', count(steps[5], 'returned')]], rows: steps[5].rows }] },
+  ];
+  const next = drNext(steps);
+  const cut = (d, h) => steps[3].when.add(d, 'day').hour(h).minute(0).format('DD MMM, HH:mm');
+  return (
+    <Flex gap={token.marginXS} align="flex-start" wrap>
+      <Flex vertical gap={token.marginXS} style={{ flex: '1 1 560px', minWidth: 0 }}>
+        {blocks.map((b) => (
+          <DrCard key={b.title} title={b.title}>
+            {b.cards.map((c) => <DrLocCard key={c.name} s={s} {...c} />)}
+            {b.add && <div><Button type="link" size="small" icon={<I.PlusOutlined />} style={{ paddingInline: 0 }} onClick={() => message.info(b.add)}>{b.add}</Button></div>}
+          </DrCard>
+        ))}
+      </Flex>
+      <Flex vertical gap={token.marginXS} style={{ flex: '0 1 300px', minWidth: 260 }}>
+        <DrCard title="Container journey" extra={<DrLink onClick={() => message.info('Container events and map')}><I.EyeOutlined /> Full journey</DrLink>}>
+          <DrField label={s.status === 'Completed' ? 'Completed' : s.status === 'Pending Confirmation' ? 'Waiting for confirmation' : next ? `Next: ${next.title}` : 'Planned'} value={`${s.vessel}, ${s.voyage}`} />
+          <Flex justify="space-between"><Text type="secondary" style={{ fontSize: token.fontSizeSM }}>{exp ? 'Vessel departure' : 'Next move'}</Text><Text style={{ fontSize: token.fontSizeSM }}>{(next || steps[steps.length - 1]).when.format('D MMM')}</Text></Flex>
+        </DrCard>
+        <DrCard title="General information">
+          <DrField label="Carrier" value={s.carrier} />
+          <DrField label="Booking number" value={s.bn} />
+          <DrField label="Vessel / Voyage" value={`${s.vessel} / ${s.voyage}`} />
+        </DrCard>
+        {exp
+          ? <DrCard title="Cutoffs" extra={<Button type="link" size="small" icon={<I.EditOutlined />} style={{ paddingInline: 0 }} onClick={() => message.info('Edit cutoffs')}>Edit</Button>}>
+            <DrField label="VGM" value={cut(2, 16)} /><DrField label="Port" value={cut(3, 16)} /><DrField label="Documentation" value={cut(2, 12)} />
+          </DrCard>
+          : <DrCard title="Place of delivery ETA" extra={<Button type="link" size="small" icon={<I.EditOutlined />} style={{ paddingInline: 0 }} onClick={() => message.info('Edit ETA')}>Edit</Button>}>
+            <DrField label={s.site} value={steps[4].when.format('DD MMM, HH:mm')} />
+          </DrCard>}
+        <DrCard title="Free time" extra={<Button type="link" size="small" icon={<I.PlusOutlined />} style={{ paddingInline: 0 }} onClick={() => message.info('Add free time')}>Add</Button>}>
+          <DrField label={exp ? 'Origin' : 'Destination'}><Text>Detention: 5 working days</Text><Text>Demurrage: 5 days</Text></DrField>
+        </DrCard>
+      </Flex>
+    </Flex>
+  );
+}
+
+/* ---------- Details ---------- */
+function DrLocation({ s }) {
+  const { token } = antd.theme.useToken(); const { Row, Col } = antd;
+  const exp = s.dir === 'Export';
+  const block = (title, f) => <DrCard title={title} extra={<Button type="link" size="small" icon={<I.EditOutlined />} style={{ paddingInline: 0 }} onClick={() => message.info(`Edit ${title.toLowerCase()}`)}>Edit</Button>}>
+    <Row gutter={[token.margin, token.marginSM]}>{f.map(([l, v]) => <Col key={l} xs={24} md={8}><DrField label={l} value={v} /></Col>)}</Row>
+  </DrCard>;
+  return (
+    <Flex vertical gap={token.marginXS}>
+      {block(exp ? 'Pickup location' : 'Delivery location', [['Company', s.site], ['Address', s.siteAddr], ['Contact person', 'Bridget Tran, +1 512 516 8177'], [exp ? 'Loading method' : 'Unloading method', 'Live ' + (exp ? 'load' : 'unload')], ['Working hours', 'Mon–Fri, 07:00–17:00'], ['References', `PO-${s.id.slice(-4)}1`]])}
+      {block('Customer', [['Organization', s.customer], ['Account holder', 'Skypace'], ['Ops', s.ops]])}
+      {block('Ocean booking', [['Booking number', s.bn], ['Ocean carrier', s.carrier], ['Vessel / Voyage', `${s.vessel} / ${s.voyage}`]])}
+    </Flex>
+  );
+}
+function DrCargo({ s }) {
+  return (
+    <DrCard title="Commodity">
+      <Table size="small" pagination={false} rowKey="hs" dataSource={[{ hs: '9403 60', desc: s.commodity, pack: 'Pallets', pcs: 24 * s.qty, kg: s.weight }]}
+        columns={[{ title: 'HS Code', dataIndex: 'hs' }, { title: 'Description', dataIndex: 'desc' }, { title: 'Pack', dataIndex: 'pack' }, { title: 'Pcs', dataIndex: 'pcs' }, { title: 'Weight', dataIndex: 'kg' }]} />
+    </DrCard>
+  );
+}
+function DrContainers({ s }) {
+  const steps = drSteps(s);
+  // where each container stands: the last per-container step it went through
+  const per = steps.filter((m) => m.ctr);
+  const rows = drCtrs(s).map((c, k) => {
+    const last = [...per].reverse().find((m) => m.done > k);
+    return { key: c, ctr: c, type: s.size.includes('HC') ? `${s.size.replace(' HC', '')} High Cube` : `${s.size} Standard`, st: last ? last.ctr : 'Planned', color: last ? (last === per[per.length - 1] ? 'green' : 'blue') : 'default', where: last ? last.title.split(' at ').pop().replace(/^Delivered to /, '') : '—', ref: `REF-${k + 1}` };
+  });
+  return (
+    <DrCard title="Containers" count={rows.length}>
+      <Table size="small" pagination={false} rowKey="key" dataSource={rows}
+        columns={[{ title: 'Container', dataIndex: 'ctr' }, { title: 'Type', dataIndex: 'type' }, { title: 'Status', dataIndex: 'st', render: (v, r) => <StateTag color={r.color}>{v}</StateTag> }, { title: 'Location', dataIndex: 'where' }, { title: 'Reference', dataIndex: 'ref' }]} />
+    </DrCard>
+  );
+}
+
+/* ---------- Shipments list: quick view of the expanded row (same shape as SHIP_QUICK) ---------- */
+DRAY_SHIPMENTS.forEach((s) => {
+  const steps = drSteps(s); const exp = s.dir === 'Export';
+  const st = (name, ev, m) => ['stop', name, ev, m.state === 'done' ? m.when.format('D MMM, HH:mm') : `Est. ${m.when.format('D MMM, HH:mm')}`, m.state === 'done' ? 'done' : m.state === 'progress' ? 'now' : 'plan'];
+  const route = exp
+    ? [st(s.yard, 'Empty out', steps[1]), ['truck', 'Truck'], st(s.site, 'Loaded', steps[2]), ['truck', 'Truck'], st(s.terminal, 'Gated in', steps[3])]
+    : [st(s.terminal, 'Picked up', steps[3]), ['truck', 'Truck'], st(s.site, 'Unloaded', steps[4]), ['truck', 'Truck'], st(s.yard, 'Returned empty', steps[5])];
+  SHIP_QUICK[s.id] = { refs: `PO-${s.id.slice(-4)}1`, vessel: `${s.vessel} / ${s.voyage}`, boxes: s.boxes, cargo: s.commodity, by: s.ops, at: steps[0].when.format('D MMM, HH:mm'),
+    cut: exp ? { port: steps[3].when.add(3, 'day').hour(16).format('D MMM, HH:mm'), doc: steps[3].when.add(2, 'day').hour(12).format('D MMM, HH:mm'), vgm: steps[3].when.add(2, 'day').hour(16).format('D MMM, HH:mm') } : null,
+    ofree: exp ? ['Detention 5 working days', null] : null, dfree: exp ? null : ['Detention 5 working days, demurrage 5 days', steps[3].when.add(4, 'day').format('D MMM')], route };
+});
+
+/* ---------- page and routes ---------- */
+function DrayageShipmentPage({ s, section }) {
+  const content = {
+    overview: <DrOverview s={s} />, locations: <DrLocations s={s} />, location: <DrLocation s={s} />, cargo: <DrCargo s={s} />, containers: <DrContainers s={s} />,
+    documents: <ShipmentCollection kind="documents" />, tasks: <ShipmentTasksPage />, notifications: <NotificationsPage shipment />,
+    inland: <InlandPickupPage embedded mode={s.dir === 'Export' ? 'export' : 'import'} />, services: <ShipmentServices />,
+    charges: <ShipmentAccounting section="charges" />, billing: <ShipmentAccounting section="billing" tab="receivables" />, people: <ShipmentPeople />, settings: <ShipmentSettings />,
+  }[section];
+  return <DrShell s={s} selected={section}><div className="shipment-workspace">{content}</div></DrShell>;
+}
+function drRoute(path) {
+  const m = path.match(/^\/drayages\/(SP-\d+)(\/.*)?$/);
+  const s = m && drById(m[1]);
+  if (!s) return null;
+  const suffix = m[2] || '/overview';
+  const section = Object.keys(DR_SUFFIX).find((k) => DR_SUFFIX[k] === suffix) || 'overview';
+  return { navKey: '/drayages', collapsed: true, crumbs: [crumb('Drayages', '/drayages'), crumb(s.id, s.path + '/overview'), crumb(drTitle(s, section))],
+    el: <DrayageShipmentPage key={s.id + section} s={s} section={section} /> };
+}
+
+function ShipmentsPage({ drayage = false }) {
   const { token } = antd.theme.useToken();
   const { Text, Title } = Typography; const { Row, Col } = antd;
   const [tab, setTab] = useState('all');
@@ -6032,19 +6611,28 @@ function ShipmentsPage() {
   const [fl, setFl] = useState({});
   const [sort, setSort] = useState('newest');
   const [drawer, setDrawer] = useState(null);
-  const FILTERS = [['status', 'Status'], ['customer', 'Customer'], ['ops', 'Ops'], ['origin', 'Origin'], ['dest', 'Destination']];
-  const KPIS = [
+  // the same list for Shipments and Drayages (spec Drayage 4.3: From / To instead of Origin / Destination)
+  const dray = drayage;
+  const ROWS = dray ? DRAY_SHIPMENTS : SHIPMENTS;
+  const FILTERS = [['status', 'Status'], ['customer', 'Customer'], ['ops', 'Ops'], ['origin', dray ? 'From' : 'Origin'], ['dest', dray ? 'To' : 'Destination']];
+  const KPIS = dray ? [
+    { key: 'action', title: 'Action required', icon: <I.ExclamationCircleOutlined />, test: (s) => s.alerts > 0, count: (l) => l.reduce((n, s) => n + s.alerts, 0), note: 'Unread notifications' },
+    { key: 'pending', title: 'Pending confirmation', icon: <I.SendOutlined />, test: (s) => s.status === 'Pending Confirmation', note: 'Confirm by 17:00 today' },
+    { key: 'confirmed', title: 'Confirmed', icon: <I.CheckCircleOutlined />, test: (s) => s.status === 'Confirmed', note: 'Arranged, not moving yet' },
+    { key: 'progress', title: 'In progress', icon: <I.TruckOutlined />, test: (s) => s.status === 'In Progress', note: 'Containers on the move' },
+    { key: 'deadline', title: 'Deadline in 48 h', icon: <I.FieldTimeOutlined />, test: (s) => !!s.from?.warn, note: 'Last free day or cutoff' },
+  ] : [
     { key: 'action', title: 'Action required', icon: <I.ExclamationCircleOutlined />, test: (s) => s.alerts > 0, note: 'Unread notifications' },
-    { key: 'pending', title: 'Pending', icon: <I.CheckCircleOutlined />, test: (s) => s.status === 'Pending', note: 'Waiting for the carrier' },
+    { key: 'pending', title: 'Pending', icon: <I.CheckCircleOutlined />, test: (s) => /^Pending/.test(s.status), note: 'Waiting for the carrier' },
     { key: 'confirmed', title: 'Confirmed', icon: <I.SendOutlined />, test: (s) => s.status === 'Confirmed', note: 'Booked, not departed yet' },
-    { key: 'transit', title: 'In transit', icon: <I.TruckOutlined />, test: (s) => s.status === 'In Transit', note: 'On the way' },
-    { key: 'tbd', title: 'Missing dates', icon: <I.FieldTimeOutlined />, test: (s) => !s.dep || !s.arr, note: 'ETD or ETA is TBD' },
+    { key: 'transit', title: 'In transit', icon: <I.TruckOutlined />, test: (s) => s.status === 'In Transit' || s.status === 'In Progress', note: 'On the way' },
+    { key: 'tbd', title: 'Missing dates', icon: <I.FieldTimeOutlined />, test: (s) => s.mode === 'fcl' && (!s.dep || !s.arr), note: 'ETD or ETA is TBD' },
   ];
   const kpiTest = KPIS.find((k) => k.key === kpi)?.test || (() => true);
   const inTab = (s, k) => k === 'all' || s.state === k;
-  const shown = SHIPMENTS.filter((s) => inTab(s, tab) && kpiTest(s) && FILTERS.every(([k]) => fpick(fl[k], s[k])) && includesQ(q, s.id, s.bn, s.origin, s.dest, s.customer, s.ops));
+  const shown = ROWS.filter((s) => inTab(s, tab) && kpiTest(s) && FILTERS.every(([k]) => fpick(fl[k], s[k])) && includesQ(q, s.id, s.bn, s.origin, s.dest, s.customer, s.ops));
   // TBD dates go last
-  const at = (d) => { if (!d) return Infinity; const [, day, mon, hh, mm] = d[1].match(/(\d+) (\w+), (\d+):(\d+)/); return new Date(2026, 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(mon) / 3, +day, +hh, +mm).valueOf(); };
+  const at = (d) => { const m = d && d[1].match(/(\d+) (\w+), (\d+):(\d+)/); if (!m) return Infinity; const [, day, mon, hh, mm] = m; return new Date(2026, 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(mon) / 3, +day, +hh, +mm).valueOf(); };
   const SORTS = { newest: (a, b) => b.id.localeCompare(a.id), etd: (a, b) => at(a.dep) - at(b.dep), eta: (a, b) => at(a.arr) - at(b.arr), status: (a, b) => a.status.localeCompare(b.status), customer: (a, b) => a.customer.localeCompare(b.customer) };
   shown.sort(SORTS[sort]);
   const open = () => go(SHIPMENT_PATH);
@@ -6053,16 +6641,21 @@ function ShipmentsPage() {
   const iconBox = { width: token.controlHeight, height: token.controlHeight, flex: 'none', borderRadius: token.borderRadius, background: token.colorFillTertiary, color: token.colorText, border: `${token.lineWidth}px solid ${token.colorBorderSecondary}` };
   const place = (icon, top, bottom) => <Flex gap={token.marginXS} align="center"><Flex align="center" justify="center" style={iconBox}><Ic n={icon} size={14} /></Flex>{two(top, bottom)}</Flex>;
   const when = (d, kind) => (d ? `${d[0]} ${d[1]}` : `${kind}: TBD`);
+  // drayage: truck instead of the carrier logo, direction and containers under the ID; From / To — port, ramp or door with its date
+  // attention: the date stays secondary, a warning icon next to it
+  const drNote = (p) => (p.warn ? <Flex component="span" align="center" gap={token.marginXXS}>{p.note}<I.ExclamationCircleOutlined style={{ color: token.colorWarning }} /></Flex> : p.note);
+  const status = { title: 'Status', key: 'st', width: dray ? 170 : 120, render: (_, s) => <StateTag color={SHIP_STATUS_COLOR[s.status]}>{s.status}</StateTag> };
   const cols = [
-    { title: 'Shipment', dataIndex: 'id', width: 150, render: (v, s) => (
-      <Flex gap={token.marginSM} align="center"><Img src={`assets/${s.logo}.svg`} size={32} alt="Carrier" />
+    { title: 'Shipment', dataIndex: 'id', width: 170, render: (v, s) => (s.mode === 'drayage'
+      ? <Flex gap={token.marginSM} align="center"><Ic n="logo" size={32} />{two(<a href={href(s.path)}>{v}</a>, `${s.dir}, ${s.boxes}`)}</Flex>
+      : <Flex gap={token.marginSM} align="center"><Img src={`assets/${s.logo}.svg`} size={32} alt="Carrier" />
         {two(<a href={href(SHIPMENT_PATH)}>{v}</a>, `BN: ${s.bn || 'TBD'}`)}</Flex>
     ) },
-    { title: 'Status', key: 'st', width: 120,
-      render: (_, s) => <StateTag color={SHIP_STATUS_COLOR[s.status]}>{s.status}</StateTag> },
-    { title: 'Origin', key: 'o', width: 190, render: (_, s) => place(s.door ? 'warehouse' : 'port', s.origin, when(s.dep, 'ETD')) },
-    { title: 'Destination', key: 'd', width: 190, render: (_, s) => place('port', s.dest, when(s.arr, 'ETA')) },
+    ...(dray ? [] : [status]),
+    { title: dray ? 'From' : 'Origin', key: 'o', width: 200, render: (_, s) => (s.mode === 'drayage' ? place(drPlaceIcon(s.from.kind), s.from.city, drNote(s.from)) : place(s.door ? 'warehouse' : 'port', s.origin, when(s.dep, 'ETD'))) },
+    { title: dray ? 'To' : 'Destination', key: 'd', width: 200, render: (_, s) => (s.mode === 'drayage' ? place(drPlaceIcon(s.to.kind), s.to.city, drNote(s.to)) : place('port', s.dest, when(s.arr, 'ETA'))) },
     { title: 'Customer/Ops', key: 'c', render: (_, s) => two(s.customer, `Ops: ${s.ops}`) },
+    ...(dray ? [status] : []),
     { title: 'Actions', key: 'a', width: 96, render: (_, s) => <ShipRowActions s={s} /> },
   ];
   return (
@@ -6070,7 +6663,7 @@ function ShipmentsPage() {
       <Card variant="borderless" styles={{ body: { padding: token.padding } }}>
         <Row gutter={[token.marginSM, token.marginSM]}>
           {KPIS.map((k) => {
-            const n = SHIPMENTS.filter(k.test).length; const on = kpi === k.key; const toggle = () => setKpi(on ? null : k.key);
+            const n = k.count ? k.count(ROWS.filter(k.test)) : ROWS.filter(k.test).length; const on = kpi === k.key; const toggle = () => setKpi(on ? null : k.key);
             return (
               <Col key={k.key} flex="1 1 140px">
                 <Card size="small" variant="borderless" className={'dog-ov-card' + (on ? ' on' : '')} role="button" tabIndex={0} aria-pressed={on} onClick={toggle} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle())}
@@ -6084,12 +6677,12 @@ function ShipmentsPage() {
           })}
         </Row>
       </Card>
-      <ListToolbar value={tab} onChange={(k) => { setTab(k); setSel([]); }} items={[['all', 'All'], ...SHIP_TABS].map(([k, l]) => [k, l, SHIPMENTS.filter((s) => inTab(s, k) && kpiTest(s)).length])}>
+      <ListToolbar value={tab} onChange={(k) => { setTab(k); setSel([]); }} items={[['all', 'All'], ...SHIP_TABS].map(([k, l]) => [k, l, ROWS.filter((s) => inTab(s, k) && kpiTest(s)).length])}>
         {kpi && <Tag closable onClose={() => setKpi(null)}>{KPIS.find((k) => k.key === kpi).title}</Tag>}
-        <Input allowClear className="do-search" placeholder="Shipment, booking, port, customer" value={q} onChange={(e) => setQ(e.target.value)} prefix={<I.SearchOutlined className="muted" />} />
+        <Input allowClear className="do-search" placeholder={dray ? 'Shipment, booking, container' : 'Shipment, booking, port, customer'} value={q} onChange={(e) => setQ(e.target.value)} prefix={<I.SearchOutlined className="muted" />} />
         <FilterBtn active={Object.values(fl).filter(Boolean).length} onClear={() => setFl({})} content={<>
           {FILTERS.map(([k, l]) => <FilterSelect key={k} label={l} value={fl[k]} onChange={(v) => setFl({ ...fl, [k]: v })}
-            options={[...new Set(SHIPMENTS.map((x) => x[k]).filter(Boolean))].map((v) => ({ value: v, label: v }))} />)}
+            options={[...new Set(ROWS.map((x) => x[k]).filter(Boolean))].map((v) => ({ value: v, label: v }))} />)}
         </>} />
         <SortBtn value={sort} onChange={setSort} options={[['newest', 'Newest first'], ['etd', 'ETD'], ['eta', 'ETA'], ['status', 'Status'], ['customer', 'Customer A–Z']]} />
       </ListToolbar>
@@ -8426,6 +9019,22 @@ function QnPayPanel({ v, set, request, error }) {
   );
 }
 
+/* Road: Payment Details is only the customer; the list opens at once and a pick closes the panel */
+function QnRoadCustomerPanel({ v, set, error, onDone }) {
+  const listHeight = Math.min(CUSTOMERS.length, 7) * TOKEN.controlHeight;
+  return (
+    <Flex vertical gap={TOKEN.marginXS} style={{ width: 320 }}>
+      <Typography.Text strong>Customer organization</Typography.Text>
+      <div style={{ position: 'relative', minHeight: TOKEN.controlHeightLG + listHeight + TOKEN.paddingXXS * 2 + TOKEN.marginXXS }}>
+        <Select open autoFocus showSearch status={error ? 'error' : undefined} value={v.customer} placeholder="Search a customer" size="large" style={{ width: '100%' }}
+          options={CUSTOMERS.map((c) => ({ value: c, label: c }))} optionFilterProp="label" listHeight={listHeight}
+          getPopupContainer={(n) => n.parentNode} popupMatchSelectWidth={320}
+          onChange={(customer) => { set({ customer: customer || null }); onDone(); }} />
+      </div>
+    </Flex>
+  );
+}
+
 /* field trigger: antd Button in a Space.Compact, placeholder text until a value is chosen */
 const QnTrigger = React.forwardRef(({ icon, value, placeholder, active, error, grow = 1, ...rest }, ref) => (
   <Button ref={ref} size="large" icon={icon} {...rest}
@@ -8462,7 +9071,7 @@ function QnRecentList({ title, icon, items, rowIcon, extra, onPick }) {
 }
 
 /* ---------- Road: drayage-only quotes (spec «Drayage quotes»; Terminal and Terminal cutoff are iteration 2) ---------- */
-const QN_ROAD_EMPTY = { direction: 'Export', country: null, address: '', date: NOW, receiving: null, release: null, method: 'Live load', days: null, port: null, terminals: [], cutoff: null };
+const QN_ROAD_EMPTY = { direction: 'Export', country: null, address: '', date: NOW, receiving: null, release: null, method: 'Live load', days: null, port: null, ports: null, terminals: [], cutoff: null };
 /* Road: real Polish warehouses / logistics parks and the container ports and rail ramps they truck to (lat, lng) */
 const QN_ROAD_SITES = [
   ['5 Księdza Jerzego Popiełuszki, Gdańsk, Poland', 'PL', 54.40, 18.58],
@@ -8549,11 +9158,11 @@ function QnRoadAddressPanel({ v, set }) {
     <Flex vertical gap={TOKEN.margin} style={{ width: 388 }}>
       <QnSection title={exp ? 'Pickup address' : 'Delivery address'} />
       <QnItem label="Country">
-        <Select showSearch allowClear value={v.country} onChange={(country) => set({ country: country || null, port: null })} placeholder={exp ? 'Select a country to ship from' : 'Select a country to ship to'} options={QN_COUNTRIES} optionFilterProp="label" />
+        <Select showSearch allowClear value={v.country} onChange={(country) => set({ country: country || null, port: null, ports: null, terminals: [] })} placeholder={exp ? 'Select a country to ship from' : 'Select a country to ship to'} options={QN_COUNTRIES} optionFilterProp="label" />
       </QnItem>
       <QnItem label="Warehouse/factory address or postcode">
         <AutoComplete value={v.address} placeholder="Start typing a street address or postcode" allowClear
-          onChange={(address) => { const site = QN_ROAD_SITES.find((x) => x.address === address); set({ address: address || '', port: null, ...(!v.country && site ? { country: site.country } : {}) }); }}
+          onChange={(address) => { const site = QN_ROAD_SITES.find((x) => x.address === address); set({ address: address || '', port: null, ports: null, terminals: [], ...(!v.country && site ? { country: site.country } : {}) }); }}
           options={QN_ROAD_SITES.filter((x) => (!v.country || x.country === v.country) && includesQ(v.address, x.address)).map((x) => ({ value: x.address }))} />
       </QnItem>
       <QnItem label={exp ? 'Cargo ready date' : 'Cargo receiving date'}>
@@ -8570,35 +9179,132 @@ function QnRoadAddressPanel({ v, set }) {
     </Flex>
   );
 }
+/* several ports/ramps can be picked: ports = [{ port, terminals }] (terminals [] = any terminal of the port); port / terminals keep the first one */
+const qnPicks = (v) => v.ports || (v.port ? [{ port: v.port, terminals: v.terminals }] : []);
+const qnSetPicks = (ports) => ({ ports, port: ports[0]?.port || null, terminals: ports[0]?.terminals || [] });
+/* Import Port/Ramp: one search field with the picked port or terminals as tags; the list shows ports/ramps with their terminals nested,
+   each row has + (Select mode="multiple"); a terminal of a port that is already picked whole shows as included */
+const qnPortIcon = (x) => (/rail ramp/.test(x.label) ? <I.NodeIndexOutlined /> : <Ic n="port" size={16} />);
+function QnRoadPortImport({ v, set }) {
+  const near = qnNearPorts(v);
+  const [q, setQ] = useState('');
+  const ports = [...near, ...QN_ROAD_PORTS.filter((x, i, a) => a.findIndex((y) => y.value === x.value) === i && !near.some((n) => n.value === x.value))];
+  const portOf = (k) => String(k).split(QN_TK)[0];
+  const picks = qnPicks(v);
+  const value = picks.flatMap((p) => (p.terminals.length ? p.terminals.map((t) => p.port + QN_TK + t) : [p.port]));
+  const options = [];
+  ports.forEach((x) => {
+    const ts = qnTerminals(x.value);
+    const portHit = includesQ(q, x.label);
+    const tsHit = q ? ts.filter((t) => includesQ(q, t)) : [];
+    if (q && !portHit && !tsHit.length) return;
+    options.push({ value: x.value, label: shortPlace(x.value), port: x, kind: 'port' });
+    const showTs = q ? (portHit ? ts : tsHit) : (x.value === v.port || near[0]?.value === x.value) ? ts : [];
+    showTs.forEach((t) => {
+      const whole = picks.some((p) => p.port === x.value && !p.terminals.length);
+      options.push({ value: x.value + QN_TK + t, label: t, kind: 'terminal', port: x, disabled: whole, whole });
+    });
+  });
+  const onChange = (keys) => {
+    // group the tags by port, in the order they were added; a whole port wins over its terminals
+    const ports = [];
+    keys.forEach((k) => {
+      const port = portOf(k);
+      let p = ports.find((x) => x.port === port);
+      if (!p) ports.push((p = { port, terminals: [], whole: false }));
+      if (k === port) p.whole = true; else p.terminals.push(k.slice(port.length + 1));
+    });
+    set(qnSetPicks(ports.map((p) => ({ port: p.port, terminals: p.whole ? [] : p.terminals }))));
+  };
+  const listHeight = TOKEN.controlHeightLG * 9;
+  return (
+    <div style={{ position: 'relative', minHeight: TOKEN.controlHeightLG + listHeight + TOKEN.marginXS * 2 }}>
+      <Select mode="multiple" open autoFocus showSearch filterOption={false} searchValue={q} onSearch={setQ} value={value} onChange={onChange}
+        placeholder="Search a city, UN/LOCODE or terminal" size="large" style={{ width: '100%' }} listHeight={listHeight}
+        getPopupContainer={(n) => n.parentNode} popupMatchSelectWidth={388} options={options} suffixIcon={null}
+        tagRender={({ value: k, closable, onClose }) => (
+          <Tag closable={closable} onClose={onClose} color="primary" style={{ marginInlineEnd: TOKEN.marginXXS }}>
+            {String(k).includes(QN_TK) ? String(k).slice(portOf(k).length + 1) : shortPlace(k)}
+          </Tag>
+        )}
+        menuItemSelectedIcon={null}
+        optionRender={({ data: o }) => {
+          const on = value.includes(o.value);
+          const pad = o.kind === 'terminal' ? { paddingLeft: TOKEN.paddingLG } : null;
+          return (
+            <Flex align="center" gap={TOKEN.marginSM} style={pad}>
+              <span style={{ display: 'inline-flex', color: TOKEN.colorTextSecondary }}>{o.whole ? <I.CheckOutlined /> : o.kind === 'port' ? qnPortIcon(o.port) : <Ic n="container" size={16} />}</span>
+              <Flex vertical style={{ flex: 1, minWidth: 0 }}>
+                <Typography.Text ellipsis>{o.kind === 'port' ? o.port.label : o.label}</Typography.Text>
+                {o.whole ? <Typography.Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>Already included with {shortPlace(o.port.value)}</Typography.Text>
+                  : o.kind === 'port' && o.port.dist ? <Typography.Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>{o.port.dist} from the delivery address</Typography.Text> : null}
+              </Flex>
+              {!o.whole && <Button size="small" color={on ? 'primary' : 'default'} variant="filled" icon={on ? <I.CheckOutlined /> : <I.PlusOutlined />} tabIndex={-1} />}
+            </Flex>
+          );
+        }}
+        notFoundContent={<Typography.Text type="secondary">Nothing found for “{q}”</Typography.Text>} />
+    </div>
+  );
+}
+/* Port/Ramp: antd Tree, checkable — a port is a parent node, its terminals are children; one port at a time */
+const QN_TK = '|';
 function QnRoadPortPanel({ v, set }) {
   const near = qnNearPorts(v);
   const exp = v.direction === 'Export';
+  const [q, setQ] = useState('');
+  const [expanded, setExpanded] = useState(() => (v.port ? [v.port] : []));
+  const termHit = (x) => !!q && qnTerminals(x.value).some((t) => includesQ(q, t));
+  const match = (x) => includesQ(q, x.label) || termHit(x);
+  const node = (x) => {
+    const all = qnTerminals(x.value);
+    const hits = q && !includesQ(q, x.label) ? all.filter((t) => includesQ(q, t)) : all;
+    return {
+      key: x.value, label: x.label, dist: x.dist, count: all.length,
+      children: hits.map((t) => ({ key: x.value + QN_TK + t, label: t })),
+    };
+  };
+  const nearData = near.filter(match).map(node);
+  const otherData = QN_ROAD_PORTS.filter((x, i, a) => a.findIndex((y) => y.value === x.value) === i && !near.some((n) => n.value === x.value) && match(x)).map(node);
+  const picks = qnPicks(v);
+  const checkedKeys = picks.flatMap((p) => (p.terminals.length ? p.terminals.map((t) => p.port + QN_TK + t) : [p.port, ...qnTerminals(p.port).map((t) => p.port + QN_TK + t)]));
+  const expandedKeys = q ? [...expanded, ...[...nearData, ...otherData].filter((n) => termHit({ value: n.key })).map((n) => n.key)] : expanded;
+  const onCheck = (checked, { node: n }) => {
+    const port = String(n.key).split(QN_TK)[0];
+    const ts = qnTerminals(port);
+    const keys = (Array.isArray(checked) ? checked : checked.checked).map(String);
+    const cur = picks.find((p) => p.port === port);
+    const put = (terminals) => set(qnSetPicks(terminals === null ? picks.filter((p) => p.port !== port)
+      : cur ? picks.map((p) => (p.port === port ? { port, terminals } : p)) : [...picks, { port, terminals }]));
+    if (!ts.length) return put(keys.includes(port) ? [] : null);
+    // terminals hidden by the search keep their state
+    const shown = ([...nearData, ...otherData].find((x) => x.key === port)?.children || []).map((c) => c.key);
+    const was = (t) => !!cur && (!cur.terminals.length || cur.terminals.includes(t));
+    const picked = ts.filter((t) => (shown.includes(port + QN_TK + t) ? keys.includes(port + QN_TK + t) : was(t)));
+    put(!picked.length ? null : picked.length === ts.length ? [] : picked);
+  };
+  const title = (n) => n.children ? (
+    <Flex align="center" gap={TOKEN.marginXS} style={{ minWidth: 0 }}>
+      <Typography.Text ellipsis style={{ flex: 1, minWidth: 0 }}>{n.label}{n.dist && <Typography.Text type="secondary"> {n.dist}</Typography.Text>}</Typography.Text>
+      {n.count > 0 && <Typography.Text type="secondary" style={{ flex: 'none' }}>{picks.find((p) => p.port === n.key)?.terminals.length ? `${picks.find((p) => p.port === n.key).terminals.length} of ${n.count}` : `${n.count} terminal${n.count > 1 ? 's' : ''}`}</Typography.Text>}
+    </Flex>
+  ) : n.label;
+  const tree = (data) => (
+    <Tree checkable blockNode selectable={false} treeData={data} checkedKeys={checkedKeys} onCheck={onCheck}
+      expandedKeys={expandedKeys} onExpand={(keys) => setExpanded(keys.map(String))} titleRender={title} />
+  );
   return (
     <Flex vertical gap={TOKEN.margin} style={{ width: 388 }}>
       <QnSection title="Port/Ramp" />
-      <QnItem label="Nearby ports/ramps" info={`Closest to the ${exp ? 'pickup' : 'delivery'} address.`}>
-        {near.length ? (
-          <Radio.Group value={v.port} onChange={(e) => set({ port: e.target.value, terminals: [] })} style={{ width: '100%' }}>
-            <Flex vertical gap={TOKEN.marginXXS}>
-              {near.map((x) => (
-                <Radio key={x.value} value={x.value} style={{ width: '100%' }}>
-                  <Flex gap={TOKEN.marginXS}><Typography.Text>{x.label}</Typography.Text><Typography.Text type="secondary">{x.dist}</Typography.Text></Flex>
-                </Radio>
-              ))}
-            </Flex>
-          </Radio.Group>
-        ) : <Typography.Text type="secondary">Add the {exp ? 'pickup' : 'delivery'} address to see the closest ports and ramps</Typography.Text>}
-      </QnItem>
-      <QnItem label="Other port/ramp">
-        <Select showSearch allowClear value={near.some((x) => x.value === v.port) ? null : v.port} onChange={(port) => set({ port: port || null, terminals: [] })} placeholder="Start typing a city or UN/LOCODE"
-          options={QN_ROAD_PORTS} optionFilterProp="label" suffixIcon={null} notFoundContent={null} />
-      </QnItem>
-      {v.port && (
-        <QnItem label="Terminal" extra="(optional)" info="Leave empty if any terminal of the port/ramp works.">
-          <Select mode="multiple" allowClear value={v.terminals} onChange={(terminals) => set({ terminals })} placeholder="Any terminal"
-            options={qnTerminals(v.port).map((t) => ({ value: t, label: t }))} maxTagCount="responsive" notFoundContent="No terminals for this port/ramp" />
-        </QnItem>
-      )}
+      {!exp ? <QnRoadPortImport v={v} set={set} /> : <>
+      <Input allowClear prefix={<I.SearchOutlined />} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a city, UN/LOCODE or terminal" />
+      <Flex vertical gap={TOKEN.marginXS} style={{ maxHeight: TOKEN.controlHeightLG * 9, overflowY: 'auto' }}>
+        {nearData.length > 0 && <QnItem label="Nearby ports/ramps" info={`Closest to the ${exp ? 'pickup' : 'delivery'} address.`}>{tree(nearData)}</QnItem>}
+        {!near.length && !q && <Typography.Text type="secondary">Add the {exp ? 'pickup' : 'delivery'} address to see the closest ports and ramps</Typography.Text>}
+        {otherData.length > 0 && <QnItem label={near.length ? 'Other ports/ramps' : 'All ports/ramps'}>{tree(otherData)}</QnItem>}
+        {!nearData.length && !otherData.length && <Typography.Text type="secondary">Nothing found for “{q}”</Typography.Text>}
+      </Flex>
+      </>}
       {exp && (
         <QnItem label="Terminal cutoff" extra="(optional)" info="Not earlier than the cargo ready date.">
           <DatePicker showTime={{ format: 'HH:mm', minuteStep: 15 }} format="YYYY-MM-DD HH:mm" value={v.cutoff} onChange={(cutoff) => set({ cutoff })} placeholder="" style={{ width: '100%' }}
@@ -8620,6 +9326,9 @@ const QN_DRAY_CARRIERS = ['Skypace'];
 /* Det/Dem defined only for sea ports; rail ramps have none → no Free time tab */
 const QN_DETDEM = { Gdańsk: 7, Gdansk: 7, Gdynia: 7, Oakland: 4, 'Los Angeles': 4, 'New York': 4, 'Port Newark': 4, Shanghai: 7, Ningbo: 7, Hamburg: 5, Bremerhaven: 5, Rotterdam: 5, Singapore: 7 };
 function qnRoadQuotes(r) {
+  const picks = qnPicks(r);
+  if (picks.length > 1) return picks.flatMap((p, i) => qnRoadQuotes({ ...r, ports: null, port: p.port, terminals: p.terminals })
+    .map((g) => ({ ...g, quotes: g.quotes.map((o) => ({ ...o, key: `${i}-${o.key}` })) })));
   const country = r.country || (/Poland/.test(r.address) ? 'PL' : /United States/.test(r.address) ? 'US' : 'other');
   const carriers = QN_DRAY_CARRIERS;
   const near = qnNearPorts(r).find((x) => x.value === r.port);
@@ -8653,7 +9362,7 @@ function qnRoadQuotes(r) {
         { name: 'Storage at carrier yard', unit: 'per day', value: country === 'PL' ? 15 : 45 },
       ];
       const acc = [{ key: 'acc', name: 'Drayage', sections: [{ name: 'Accessorials', rows: boxes.map((b) => ({ name: boxLabel(b.type), items: accItems })) }] }];
-      return { key: `${ti}-${ci}`, carrier: c, terminal: t, km, price: charges[0].total, dp, charges, acc,
+      return { key: `${ti}-${ci}`, carrier: c, terminal: t, port: r.port, km, price: charges[0].total, dp, charges, acc,
         freeTime: ft ? [{ key: 'ft', name: city, text: [`Detention and demurrage at ${t}: ${ft} free days from container discharge or empty release, then charges of the terminal and the shipping line apply.`] }] : null,
         transit: km < 300 ? 'Same day' : `~ ${Math.ceil(km / 600)} day(s)`, days: km < 300 ? 0 : Math.ceil(km / 600),
         code: `DR${(hashStr(c + t) % 900000 + 100000)}`, bookBy: NOW.startOf('day').add(7 + Math.round(rnd() * 20), 'day') };
@@ -8687,8 +9396,8 @@ function RoadQuoteCard({ o, r, onSelect }) {
   const route = (
     <Flex gap={TOKEN.marginXS} align="stretch">
       {box('Route', [
-        fld('From', exp ? r.address : `${o.terminal}, ${shortPlace(r.port)}`),
-        fld('To', exp ? `${o.terminal}, ${shortPlace(r.port)}` : r.address),
+        fld('From', exp ? r.address : `${o.terminal}, ${shortPlace(o.port || r.port)}`),
+        fld('To', exp ? `${o.terminal}, ${shortPlace(o.port || r.port)}` : r.address),
         fld('Distance', `${o.km.toLocaleString('en-US')} km`)])}
       {box('Schedule', [
         fld(exp ? 'Pickup date' : 'Container release date', exp ? fmt(start) : fmt(r.release)),
@@ -8743,22 +9452,20 @@ function RoadQuoteCard({ o, r, onSelect }) {
 /* ---------- Road: booking a drayage quote (spec 3.1 Provide information, 3.2 Submit information) ----------
    Ocean booking (BN, booking confirmation, arrival notice, vessel schedule, cutoffs) → Locations (CY, CTO) → Cargo & Containers →
    Parties (cargo supplier / receiver, releases and customs) → Additional info → Summary. Services are iteration 2. */
-const RB_STEPS = ['Ocean booking', 'Locations', 'Cargo & Containers', 'Parties', 'Additional info', 'Summary'];
-const RB_STEPS_IMPORT = ['Ocean booking', 'Locations', 'Cargo & Containers', 'Parties', 'Additional info', 'Releases and customs', 'Summary'];
+const RB_STEPS = ['Ocean booking', 'Locations', 'Cargo & Containers', 'Summary']; // Additional info is part of Cargo & Containers, no Parties step
+const RB_STEPS_IMPORT = ['Ocean booking', 'Locations', 'Cargo & Containers', 'Releases and customs', 'Summary'];
 const RB_HEAD = [
   ['Ocean booking', 'Add the ocean booking number. Upload the Ocean Booking confirmation to fill in the form from it.'],
   ['CY and CTO locations', 'Where the empty container is picked up and where the full container is delivered. Optional, can be filled in from the documents.'],
-  ['Provide cargo and container details', 'Enter the key information about your cargo and the containers needed for shipment.'],
-  ['Enter party details', 'Who hands over or receives the cargo at the door.'],
-  ['Provide additional information', 'Upload any relevant documents or provide any details that will help us handle your shipment more effectively.'],
+  ['Provide cargo and container details', 'Enter your cargo and containers, and add any details or documents that help us handle the shipment.'],
   ['Booking summary', 'Review your shipment details below before submitting your booking.'],
 ];
-const RB_HEAD_IMPORT = [...RB_HEAD.slice(0, 5), ['Releases and customs', 'Who gets the line and customs releases before we pick up the container.'], RB_HEAD[5]];
+const RB_HEAD_IMPORT = [...RB_HEAD.slice(0, 3), ['Releases and customs', 'Who gets the line and customs releases before we pick up the container.'], RB_HEAD[3]];
 /* demo of what the system reads from the booking confirmation, the arrival notice and container tracking */
 function rbParsed(r, o) {
   const exp = r.direction === 'Export';
   const base = ((exp ? r.date : r.receiving) || NOW).minute(0).second(0);
-  const city = shortPlace(r.port);
+  const city = shortPlace(o?.port || r.port);
   const qty = r.boxes.reduce((n, b) => n + b.qty, 0);
   const boxes = r.boxes.map((b, i) => ({ type: b.type, qty: i ? b.qty : b.qty + 1 })); // the booking has one container more than the quote
   const numbers = range(boxes.reduce((n, b) => n + b.qty, 0), (i) => `MSKU73104${52 + i * 7}`);
@@ -8881,6 +9588,17 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
   };
   const next = () => form.validateFields().then(() => { setStep(step + 1); rerender((n) => n + 1); }).catch(() => {});
   const edit = (i) => <Button type="link" size="small" icon={<I.EditOutlined />} onClick={() => setStep(i)} style={{ paddingInline: 0 }}>Edit</Button>;
+  /* company of the cargo supplier / receiver: fills the address and the contact (demo) */
+  const pickOrg = (name) => {
+    const d = BK_ORGS[name];
+    const patch = { partyOrg: name || undefined };
+    if (d) {
+      const [line1, city, rest] = d.address.split(', ');
+      patch.partyAddr = { line1, city, zip: (rest || '').replace(/[^0-9-]/g, '') || undefined, country: d.address.slice(-2), state: /US$/.test(d.address) ? (rest || '').split(' ')[0] : undefined };
+      patch.partyContact = { name: d.contact[0], phone: d.contact[1], email: d.contact[2] };
+    }
+    form.setFieldsValue(patch); rerender((n) => n + 1);
+  };
   const fileRow = (name, onRemove) => (
     <Flex align="center" gap={TOKEN.marginXS} style={{ minHeight: TOKEN.controlHeight, paddingInline: TOKEN.paddingSM, border: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorder}`, borderRadius: TOKEN.borderRadius }}>
       <I.FilePdfOutlined style={{ color: TOKEN.colorError }} /><Text style={{ flex: 1, minWidth: 0 }} ellipsis>{name}</Text>
@@ -9113,29 +9831,69 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
           ))}
         </Flex>
       </BkBlock>
-    </Flex>,
-    /* 3 Parties */
-    <Flex key="pt" vertical gap={TOKEN.marginXS}>
-      {/* same as Shipping parties in the ocean booking (party card) */}
-      <BkBlock split title="Shipping parties">
-        <Row gutter={[TOKEN.marginXS, TOKEN.marginXS]} align="stretch">
-          <Col span={8}>
-            <Flex vertical gap={TOKEN.marginSM} style={{ height: '100%', border: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}`, borderRadius: TOKEN.borderRadiusLG, padding: `${TOKEN.paddingSM}px ${TOKEN.padding}px` }}>
-              <Text strong>{exp ? 'Cargo supplier' : 'Cargo receiver'}</Text>
-              <Checkbox checked={v.party === 'Skypace'} onChange={(e) => { form.setFieldValue('party', e.target.checked ? 'Skypace' : null); rerender((n) => n + 1); }}>Use my organization</Checkbox>
-              <Form.Item name="party" label="Company" rules={[{ required: true, message: 'Select a company' }]} style={{ marginBottom: 0 }}>
-                <Select allowClear placeholder="Select..." onChange={() => rerender((n) => n + 1)} options={Object.keys(BK_ORGS).map((n) => ({ value: n, label: n }))} />
-              </Form.Item>
-              {bkField('Address', BK_ORGS[v.party]?.address)}
-              {bkField('Contact', BK_ORGS[v.party] ? <Flex vertical>{BK_ORGS[v.party].contact.map((c) => <Text key={c}>{c}</Text>)}</Flex> : null)}
-              <Form.Item name="partyRef" label="References" style={{ marginBottom: 0 }}><Select mode="tags" placeholder="Select..." open={false} suffixIcon={null} /></Form.Item>
+      {/* Cargo supplier (Export) / receiver (Import), as on the site; the loading method is chosen in the quote */}
+      <BkBlock split title={exp ? 'Cargo supplier information' : 'Cargo receiver information'}>
+        <ConfigProvider theme={{ components: { Form: { labelFontSize: TOKEN.fontSizeSM, labelHeight: TOKEN.controlHeightSM, verticalLabelPadding: `0 0 ${TOKEN.paddingXXS}px` } } }}>
+        <Row gutter={[TOKEN.marginXS, TOKEN.marginXS]}>
+          <Col span={12}>
+            <Flex vertical gap={TOKEN.marginXS} style={{ height: '100%' }}>
+              <BkBlock title="Company" extra={<Checkbox checked={v.partyOrg === 'Skypace'} onChange={(e) => pickOrg(e.target.checked ? 'Skypace' : null)}>Use my organization</Checkbox>}>
+                <Form.Item name="partyOrg" label="Name" rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}>
+                  <Select allowClear showSearch placeholder="Select..." onChange={pickOrg} options={Object.keys(BK_ORGS).map((n) => ({ value: n, label: n }))} />
+                </Form.Item>
+              </BkBlock>
+              <BkBlock title="Address">
+                <Form.Item name={['partyAddr', 'line1']} label="Address line 1" initialValue={r.address ? shortPlace(r.address) : undefined} rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}><Input /></Form.Item>
+                <Form.Item name={['partyAddr', 'line2']} label="Address line 2" style={{ marginBottom: 0 }}><Input /></Form.Item>
+                <Row gutter={[TOKEN.marginXS, TOKEN.marginSM]}>
+                  <Col span={12}><Form.Item name={['partyAddr', 'country']} label="Country" initialValue={r.country || undefined} rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}><Select showSearch placeholder="Select..." options={QN_COUNTRIES} optionFilterProp="label" /></Form.Item></Col>
+                  <Col span={12}><Form.Item name={['partyAddr', 'state']} label="State" style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
+                  <Col span={12}><Form.Item name={['partyAddr', 'city']} label="City" rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
+                  <Col span={12}><Form.Item name={['partyAddr', 'zip']} label="Postal code" rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
+                </Row>
+              </BkBlock>
+              <div style={{ flex: 1 }}><BkBlock title="References">
+                <Form.Item name="partyRef" style={{ marginBottom: 0 }}><Select mode="tags" placeholder="Select..." open={false} suffixIcon={null} /></Form.Item>
+              </BkBlock></div>
+            </Flex>
+          </Col>
+          <Col span={12}>
+            <Flex vertical gap={TOKEN.marginXS} style={{ height: '100%' }}>
+              <BkBlock title="Contact" extra={<Button size="small" icon={<I.ContactsOutlined />} disabled={!v.partyOrg} onClick={() => pickOrg(v.partyOrg)}>Select</Button>}>
+                <Row gutter={[TOKEN.marginXS, TOKEN.marginSM]}>
+                  <Col span={12}><Form.Item name={['partyContact', 'name']} label="Contact person" rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
+                  <Col span={12}><Form.Item name={['partyContact', 'email']} label="Email" style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
+                  <Col span={12}><Form.Item name={['partyContact', 'phone']} label="Phone" style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
+                  <Col span={12}><Form.Item name={['partyContact', 'phone2']} label="Additional phone" style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
+                </Row>
+              </BkBlock>
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><BkBlock title="Additional details">
+                <Form.Item name="partyNotes" style={{ marginBottom: 0 }}><Input.TextArea rows={5} placeholder="Provide any specific carriage instructions, handling requirements, or other relevant information." /></Form.Item>
+              </BkBlock></div>
+              <BkBlock title="On behalf">
+                <Form.Item name="partyBehalf" initialValue={r.customer || undefined} style={{ marginBottom: 0 }}><Input /></Form.Item>
+              </BkBlock>
             </Flex>
           </Col>
         </Row>
+        </ConfigProvider>
       </BkBlock>
-    </Flex>,
-    /* 4 Additional info (same as FCL) */
-    <Flex key="ai" vertical gap={TOKEN.marginXS}>
+      {/* Loading (Export) / unloading (Import) method: chosen in the quote, can be changed here */}
+      <BkBlock split title={exp ? 'Loading details' : 'Unloading details'}>
+        <Form.Item name="method" label={exp ? 'Loading method' : 'Unloading method'} initialValue={r.method || 'Live load'} style={{ marginBottom: 0 }}>
+          <Radio.Group style={{ width: '100%' }} onChange={() => rerender((n) => n + 1)}>
+            <Flex gap={TOKEN.marginXS}>
+              {[['Live load', `The container is ${exp ? 'loaded' : 'unloaded'} while the truck waits on site, within a set time (up to 4 hours).`],
+                ['Drop and pick', `The container is dropped off and picked up later, after ${exp ? 'loading' : 'unloading'} is complete. Price TBD.`]].map(([k, n]) => (
+                <label key={k} className="qr-box" style={{ flex: 1, cursor: 'pointer', ...((v.method || r.method || 'Live load') === k ? { borderColor: TOKEN.colorPrimary } : {}) }}>
+                  <Flex gap={TOKEN.marginXS} align="flex-start"><Radio value={k} /><Flex vertical style={{ flex: 1 }}><Text strong>{k}</Text><Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>{n}</Text></Flex></Flex>
+                </label>
+              ))}
+            </Flex>
+          </Radio.Group>
+        </Form.Item>
+      </BkBlock>
+      {/* Additional info (same as FCL), in the same step */}
       <BkBlock split title="References" extra={<Form.Item name="ref" label="Shipment Reference" layout="horizontal" style={{ marginBottom: 0 }}><Input style={{ width: 200 }} /></Form.Item>} />
       <BkBlock split title="Additional information">
         <Form.Item name="notes" style={{ marginBottom: 0 }}><Input.TextArea rows={3} placeholder="Type your comments here..." /></Form.Item>
@@ -9164,7 +9922,7 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
         </Flex>
       </BkBlock>
     </Flex>,
-    /* 5 Releases and customs — Import only, the last step before the summary (spec: «to refine») */
+    /* 3 Releases and customs — Import only, the last step before the summary (spec: «to refine») */
     ...(exp ? [] : [<Flex key="rel" vertical gap={TOKEN.marginXS}>
         <BkBlock split title="Who gets the releases?">
           <ConfigProvider theme={{ components: { Form: { labelFontSize: TOKEN.fontSizeSM, labelHeight: TOKEN.controlHeightSM, verticalLabelPadding: `0 0 ${TOKEN.paddingXXS}px` } } }}>
@@ -9234,18 +9992,18 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
       </BkBlock>
       <BkBlock split title={exp ? 'Inland pickup information' : 'Inland delivery information'}>
         <Row gutter={[TOKEN.marginXS, TOKEN.marginXS]}>
-          <Col span={12}>{sumCard(exp ? 'Cargo Supplier' : 'Cargo Receiver', edit(3), [
-            bkField('Company', v.party), bkField('Address', BK_ORGS[v.party]?.address),
-            bkField('Contact person', BK_ORGS[v.party] ? <Flex vertical>{BK_ORGS[v.party].contact.map((c) => <Text key={c}>{c}</Text>)}</Flex> : null),
-            bkField('References', (v.partyRef || []).join(', ') || null)])}</Col>
-          <Col span={12}>{sumCard('Additional details', edit(4), [bkField('On behalf of', r.customer), bkField('Comment', v.notes)])}</Col>
-          {!exp && <Col span={24}>{sumCard('Releases and customs', edit(5), [
+          <Col span={24}>{sumCard(exp ? 'Cargo supplier' : 'Cargo receiver', edit(2), [bkField('Company', v.partyOrg),
+            bkField('Address', [v.partyAddr?.line1, v.partyAddr?.line2, v.partyAddr?.city, v.partyAddr?.state, v.partyAddr?.zip, QN_COUNTRY[v.partyAddr?.country] || v.partyAddr?.country].filter(Boolean).join(', ') || null),
+            bkField('Contact', [v.partyContact?.name, v.partyContact?.email, v.partyContact?.phone].filter(Boolean).join(', ') || null),
+            bkField(exp ? 'Loading method' : 'Unloading method', v.method || r.method), bkField('References', (v.partyRef || []).join(', ') || null), bkField('On behalf of', v.partyBehalf || r.customer), bkField('Additional details', v.partyNotes)])}</Col>
+          <Col span={24}>{sumCard('Additional details', edit(2), [bkField('Comment', v.notes)])}</Col>
+          {!exp && <Col span={24}>{sumCard('Releases and customs', edit(3), [
             bkField('Who gets the releases?', v.releases === 'me' ? 'My broker or I will send them' : 'Skypace gets them'),
             bkField('Name on the B/L (consignee)', v.blName === 'other' ? 'Another company' : v.party),
             bkField('Customs broker', [v.broker, v.brokerEmail, v.brokerPhone].filter(Boolean).join(', ') || null)])}</Col>}
         </Row>
       </BkBlock>
-      <BkBlock split title="Additional info" extra={edit(4)}>
+      <BkBlock split title="Additional info" extra={edit(2)}>
         {sumCard('References', null, [<Text key="v">{v.ref || '—'}</Text>])}
         {sumCard('Additional notes', null, [<Text key="v">{v.notes || '—'}</Text>])}
         {sumCard('Additional documents', null, [<Text key="v">{[file, ...(v.docs || []).map((x) => x.name)].filter(Boolean).join(', ') || '—'}</Text>])}
@@ -9258,8 +10016,8 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
   ];
 
   const sum = [
-    ['Direction', r.direction], [exp ? 'Pickup address' : 'Port/Ramp', exp ? shortPlace(r.address) : `${o.terminal}, ${shortPlace(r.port)}`],
-    [exp ? 'Port/Ramp' : 'Delivery address', exp ? `${o.terminal}, ${shortPlace(r.port)}` : shortPlace(r.address)],
+    ['Direction', r.direction], [exp ? 'Pickup address' : 'Port/Ramp', exp ? shortPlace(r.address) : `${o.terminal}, ${shortPlace(o.port || r.port)}`],
+    [exp ? 'Port/Ramp' : 'Delivery address', exp ? `${o.terminal}, ${shortPlace(o.port || r.port)}` : shortPlace(r.address)],
     [exp ? 'Pickup date' : 'Delivery date', fmt(exp ? r.date : r.receiving)], ['Carrier', o.carrier],
     ['Containers', boxes.filter(Boolean).map((b) => `${b.type} × ${b.qty}`).join(', ')],
   ];
@@ -9333,7 +10091,7 @@ function RoadResults({ r, stickyTop }) {
   const items = [
     ...(minP < maxP ? [{ key: 'price', label: 'Price', children: <QrRange min={minP} max={maxP} step={5} value={f.price} onChange={(v) => set({ price: v })} prefix="$" /> }] : []),
     ...(uniq(all.map((o) => o.carrier)).length > 1 ? [{ key: 'carrier', label: 'Carrier', children: checks('carriers', all.map((o) => o.carrier)) }] : []),
-    { key: 'terminal', label: `Terminals of ${shortPlace(r.port)}`, children: checks('terminals', all.map((o) => o.terminal)) },
+    { key: 'terminal', label: qnPicks(r).length > 1 ? 'Terminals' : `Terminals of ${shortPlace(r.port)}`, children: checks('terminals', all.map((o) => o.terminal)) },
   ];
   const filters = (
     <Flex vertical className="qr-filter-box">
@@ -9422,7 +10180,8 @@ function QuoteNewRequest({ request, query }) {
       <QnTrigger icon={<Ic n="container" size={16} />} value={cargoValue} placeholder="What are you shipping?" active={open === 'cargo'} />
     </Popover>) };
   const payField = (hideDirection) => ({ key: 'pay', label: 'Payment Details', el: (
-    <Popover key="pay" {...pop('pay', <QnPayPanel v={v.pay} set={patch('pay')} request={hideDirection} error={err.pay} />, 'bottomRight')}>
+    <Popover key="pay" {...pop('pay', mode === 'Road' ? <QnRoadCustomerPanel v={v.pay} set={(p) => { patch('pay')(p); setErr((e) => ({ ...e, pay: null })); }} error={err.pay} onDone={() => setOpen(null)} />
+      : <QnPayPanel v={v.pay} set={patch('pay')} request={hideDirection} error={err.pay} />, 'bottomRight')}>
       <QnTrigger icon={<I.AppstoreOutlined />} value={hideDirection && mode === 'Road' ? v.pay.customer : payValue} placeholder={mode === 'Road' ? 'Customer' : 'Payment details'} active={open === 'pay'} error={err.pay} />
     </Popover>) });
   const fields = mode === 'Ocean' ? [
@@ -9447,7 +10206,7 @@ function QuoteNewRequest({ request, query }) {
       </Popover>) },
     { key: 'port', label: 'Port/Ramp', el: (
       <Popover key="port" {...pop('port', <QnRoadPortPanel v={r} set={(p) => { patch('road')(p); setErr((e) => ({ ...e, port: null })); }} />)}>
-        <QnTrigger icon={<Ic n="port" size={16} />} value={r.port ? [shortPlace(r.port), r.terminals.length === 1 ? r.terminals[0] : r.terminals.length > 1 && `${r.terminals.length} terminals`, exp && r.cutoff && `Cutoff ${r.cutoff.format('D MMM HH:mm')}`, !exp && r.release && r.release.format('D MMM')].filter(Boolean).join(' | ') : null}
+        <QnTrigger icon={<Ic n="port" size={16} />} value={r.port ? [qnPicks(r).length > 1 ? `${qnPicks(r).length} ports/ramps` : shortPlace(r.port), qnPicks(r).length === 1 && (r.terminals.length === 1 ? r.terminals[0] : r.terminals.length > 1 && `${r.terminals.length} terminals`), exp && r.cutoff && `Cutoff ${r.cutoff.format('D MMM HH:mm')}`, !exp && r.release && r.release.format('D MMM')].filter(Boolean).join(' | ') : null}
           placeholder="Choose a port or ramp" active={open === 'port'} error={err.port} />
       </Popover>) },
     cargoField, payField(true),
@@ -11974,8 +12733,11 @@ const CT_CARRIERS = [
 const ctCarrierOf = (v) => CT_CARRIERS.find(([code, , , pre]) => pre.includes(v.slice(0, 4)) || v.startsWith(code));
 
 // Same search row as the site: number + carrier (Autodetect) + search button, one status line under it
-function CtAddModal({ onClose, onAdd, exists }) {
+// Demo of the tracking provider: a booking ending in 000 has no containers yet
+const ctBookingFound = (v) => !/000$/.test(v);
+function CtAddModal({ onClose, onAdd, exists, trackedCount, onView }) {
   const [value, setValue] = useState('');
+  const [notice, setNotice] = useState(null); // after search: booking not found / already tracked
   const [carrier, setCarrier] = useState('AUTO');
   const v = value.trim().toUpperCase();
   const kind = /^[A-Z]{3}[UJZ]\d{0,7}$/.test(v) ? 'container' : 'booking';
@@ -11983,11 +12745,18 @@ function CtAddModal({ onClose, onAdd, exists }) {
     : kind === 'container' ? (v.length < 11 ? null : checkDigit(v) !== +v[10] ? `Check digit doesn't match, the last digit should be ${checkDigit(v)}` : null)
       : v.length < 6 ? null : null;
   const partial = v && (kind === 'container' ? v.length < 11 : v.length < 6);
-  const dup = v && !partial && exists(v);
+  const dup = v && !partial && kind === 'container' && exists(v);
   const found = carrier !== 'AUTO' ? CT_CARRIERS.find(([c]) => c === carrier) : v ? ctCarrierOf(v) : null;
-  const ok = v && !partial && !err && !dup;
-  const submit = () => ok && onAdd({ kind, value: v, carrier: found ? found[1] : null });
-  const line = !v ? null
+  const tracked = v && !partial && kind === 'booking' ? trackedCount(v) : 0; // booking already in the list: said while typing
+  const ok = v && !partial && !err && !dup && !tracked;
+  const submit = () => {
+    if (!ok) return;
+    if (kind === 'booking') {
+      if (!ctBookingFound(v)) return setNotice({ kind: 'none', bn: v });
+    }
+    onAdd({ kind, value: v, carrier: found ? found[1] : null });
+  };
+  const line = notice || tracked ? null : !v ? null
     : err || dup ? <Typography.Text type="danger"><I.ExclamationCircleFilled /> {err || 'Already in your list'}</Typography.Text>
       : partial ? <Typography.Text type="secondary">{kind === 'container' ? 'Container number, keep typing' : 'Keep typing…'}</Typography.Text>
         : <Typography.Text type="secondary"><I.CheckCircleFilled style={{ color: TOKEN.colorSuccess }} /> {kind === 'container' ? 'Container number' : 'Bill of lading, all containers will be added'}{found ? <>, <Typography.Text strong>{found[1]}</Typography.Text></> : ', carrier found on search'}</Typography.Text>;
@@ -11995,7 +12764,7 @@ function CtAddModal({ onClose, onAdd, exists }) {
     <Modal open title="Track a container or B/L" onCancel={onClose} footer={null} width={600}>
       <Flex vertical gap={TOKEN.marginXS}>
         <Space.Compact block size="large">
-          <Input autoFocus allowClear value={value} maxLength={24} onChange={(e) => setValue(e.target.value.toUpperCase())} onPressEnter={submit}
+          <Input autoFocus allowClear value={value} maxLength={24} onChange={(e) => { setValue(e.target.value.toUpperCase()); setNotice(null); }} onPressEnter={submit}
             placeholder="Container or B/L" aria-label="Container or bill of lading number" status={err || dup ? 'error' : undefined} />
           <Select value={carrier} onChange={setCarrier} aria-label="Carrier" listHeight={320} popupMatchSelectWidth={220} style={{ flex: 'none', width: TOKEN.controlHeightLG * 4 }}
             options={[{ value: 'AUTO', label: 'Autodetect' }, ...CT_CARRIERS.map(([code, name, logo]) => ({ value: code, label: (
@@ -12004,6 +12773,9 @@ function CtAddModal({ onClose, onAdd, exists }) {
           <Button type="primary" aria-label="Track" icon={<I.SearchOutlined />} disabled={!ok} onClick={submit} />
         </Space.Compact>
         {line && <div className="lbl">{line}</div>}
+        {notice?.kind === 'none' && <div className="lbl"><Typography.Text type="secondary"><I.ExclamationCircleOutlined style={{ color: TOKEN.colorWarning }} /> No containers yet. Check the number or try later.</Typography.Text></div>}
+        {tracked > 0 && <div className="lbl"><Typography.Text type="secondary"><I.InfoCircleOutlined style={{ color: TOKEN.colorPrimary }} /> {tracked} container{tracked > 1 ? 's' : ''} from this booking {tracked > 1 ? 'are' : 'is'} already added.</Typography.Text>{' '}
+          <Typography.Link onClick={() => onView(v)}>View</Typography.Link></div>}
       </Flex>
     </Modal>
   );
@@ -12048,6 +12820,7 @@ function ContainerTrackingPage() {
   const [line, setLine] = useState([]);
   const [open, setOpen] = useState(null);
   const [adding, setAdding] = useState(false);
+  const [bnF, setBnF] = useState(null); // View from the add modal: only containers of this booking
   const [msgApi, msgCtx] = message.useMessage();
 
   const delayed = (r) => r.status === 'delayed' || r.status === 'rolled' || ctEtaDelay(r) > 0;
@@ -12060,7 +12833,7 @@ function ContainerTrackingPage() {
   const inTile = (r) => status === 'all' || (status === 'transit' ? ['transit', 'delayed', 'rolled'].includes(r.status)
     : status === 'arriving' ? r.status !== 'delivered' && r.eta.diff(HUB_NOW, 'day') >= 0 && r.eta.diff(HUB_NOW, 'day') <= 7
       : status === 'delayed' ? delayed(r) : r.status === status);
-  const shown = rows.filter((r) => inTile(r) && (!line.length || line.includes(r.line))
+  const shown = rows.filter((r) => inTile(r) && (!bnF || r.booking === bnF) && (!line.length || line.includes(r.line))
     && includesQ(q, r.number, r.booking, r.shipment, r.pol, r.pod, r.line))
     .sort((a, b) => (b.status === 'pending') - (a.status === 'pending') // just added: on top until the first event
       || a.eta.valueOf() - b.eta.valueOf()); // earliest arrival first
@@ -12138,10 +12911,11 @@ function ContainerTrackingPage() {
           <FilterSelect label="Ocean carrier" value={line.length ? line : undefined} onChange={(v) => setLine(v || [])} options={uniq(rows.map((r) => r.line)).map((v) => ({ value: v, label: v }))} />
         </>} />
       </Toolbar>
-      {status !== 'all' && (
+      {(status !== 'all' || bnF) && (
         <Flex gap={TOKEN.marginXS} align="center">
-          <Tag closable onClose={() => setStatus('all')}>{tiles.find(([k]) => k === status)[1]}</Tag>
-          <Button type="link" size="small" onClick={() => setStatus('all')}>Clear all</Button>
+          {status !== 'all' && <Tag closable onClose={() => setStatus('all')}>{tiles.find(([k]) => k === status)[1]}</Tag>}
+          {bnF && <Tag closable onClose={() => setBnF(null)}>BN: {ctBn({ booking: bnF })}</Tag>}
+          <Button type="link" size="small" onClick={() => { setStatus('all'); setBnF(null); }}>Clear all</Button>
         </Flex>
       )}
       <section className="card-flat table-card">
@@ -12151,7 +12925,8 @@ function ContainerTrackingPage() {
           locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No containers match"><Button type="primary" icon={<I.PlusOutlined />} onClick={() => setAdding(true)}>Track number</Button></Empty> }} />
       </section>
       {open && <CtMapDrawer r={open} onClose={() => setOpen(null)} />}
-      {adding && <CtAddModal onClose={() => setAdding(false)} onAdd={add} exists={(v) => rows.some((r) => r.number === v || r.booking === v)} />}
+      {adding && <CtAddModal onClose={() => setAdding(false)} onAdd={add} exists={(v) => rows.some((r) => r.number === v || r.booking === v)}
+        trackedCount={(v) => rows.filter((r) => r.booking === v).length} onView={(v) => { setBnF(v); setStatus('all'); setAdding(false); }} />}
     </div>
   );
 }
@@ -14798,7 +15573,7 @@ function shipRowEvents(s) {
   const alerts = range(s.alerts || 0, (k) => NOTIFS[(seed + k * 2) % NOTIFS.length]).map((n) => ({ key: 'n-' + n.key, kind: 'alerts', title: n.name, sub: n.received.format('D MMM, HH:mm') }));
   return { tasks, alerts };
 }
-const ShipRowActions = ({ s }) => <RowEventActions id={s.id} ev={shipRowEvents(s)} onOpen={() => go(SHIPMENT_PATH)} openLabel="Open shipment" goTo={(x) => go(SHIPMENT_PATH + (x.kind === 'tasks' ? '/action-center/tasks' : '/action-center/notifications'))} />;
+const ShipRowActions = ({ s }) => <RowEventActions id={s.id} ev={shipRowEvents(s)} onOpen={() => go(s.path || SHIPMENT_PATH)} openLabel="Open shipment" goTo={(x) => go((s.path || SHIPMENT_PATH) + (x.kind === 'tasks' ? '/action-center/tasks' : '/action-center/notifications'))} />;
 // shared by the Dispatch and Shipments lists
 function RowEventActions({ id, ev, goTo, onOpen, openLabel, extra = [] }) {
   const { token } = antd.theme.useToken(); const { Text } = Typography;
@@ -15551,9 +16326,9 @@ function IpTimedEvent({x,kind}) {
   </Flex>;
 }
 // dot: upcoming — blue, completed — green check, overdue — gray
-function IpDayTile({at}) {
+function IpDayTile({at,bordered=true}) {
   const sm={fontSize:TOKEN.fontSizeSM,lineHeight:`${TOKEN.fontSizeSM+TOKEN.sizeXXS}px`};
-  return <Flex vertical align="center" justify="center" aria-label={at.format('dddd, D MMMM')} style={{flex:'none',width:TOKEN.sizeXXL,padding:`${TOKEN.paddingXXS}px 0`,background:'var(--gray-1)',borderRadius:TOKEN.borderRadiusLG}}>
+  return <Flex vertical align="center" justify="center" aria-label={at.format('dddd, D MMMM')} style={{flex:'none',width:TOKEN.sizeXXL,padding:`${TOKEN.paddingXXS}px 0`,background:'var(--gray-1)',borderRadius:TOKEN.borderRadiusLG,boxSizing:'border-box',border:bordered?`${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}`:undefined}}>
     <Typography.Title level={4} style={{margin:0,lineHeight:`${TOKEN.fontSizeHeading4+TOKEN.sizeXXS}px`}}>{at.format('D')}</Typography.Title>
     <Typography.Text type="secondary" style={sm}>{at.format('MMM')}</Typography.Text>
   </Flex>;
@@ -17397,6 +18172,7 @@ function ShipmentWorkspace({section,tab}) {
 }
 
 function resolvePage(path, query) {
+  const dray = drRoute(path); if (dray) return dray;
   const oceanPlanningPath=SHIPMENT_PATH+'/transportation/ocean-booking/planning-tracking';
   if(path===SHIPMENT_PATH||path===SHIPMENT_PATH+'/transportation/planning-tracking'||path===SHIPMENT_PATH+'/transportation/ocean-booking/planning'||path===SHIPMENT_PATH+'/transportation/ocean-booking/tracker') return resolvePage(oceanPlanningPath,query);
   // QA shipment URLs are accepted locally and open this prototype's shipment context.
@@ -17499,6 +18275,7 @@ function resolvePage(path, query) {
     '/guest-bookings': ['Guest bookings', <GuestBookingsPage />],
     '/dispatches': ['Dispatches', <DispatchesAllPage />],
     '/shipments': ['Shipments', <ShipmentsPage />],
+    '/drayages': ['Drayages', <ShipmentsPage key="drayages" drayage />],
     '/containers': ['Containers', <AllContainersPage />],
     '/contacts': ['Contacts', <ContactsPage />],
     '/rates': ['Rates', <RatesPage />],
@@ -17726,13 +18503,24 @@ function trackRoute(path, query = {}) {
   if (path.startsWith(SHIPMENT_PATH)) return trackRecent('ship', SHIPMENT_ID);
   if (path === '/profile' && (!query.tab || query.tab === 'org')) trackRecent('org', 'Maxton Shipping');
 }
+// the typed text is bold wherever it occurs in a result (label, note, matched field); the rest stays regular
+const SearchHit = ({ text, term }) => {
+  if (!term || typeof text !== 'string') return text;
+  const low = text.toLowerCase(); const out = []; let at = 0;
+  for (let k = low.indexOf(term); k !== -1; k = low.indexOf(term, at)) {
+    if (k > at) out.push(text.slice(at, k));
+    out.push(<Typography.Text key={k} strong style={{ color: 'inherit' }}>{text.slice(k, k + term.length)}</Typography.Text>); at = k + term.length;
+  }
+  out.push(text.slice(at)); return out;
+};
 const SEARCH_KINDS = {
   ship: ['Shipments', <Ic n="nav-ship" size={14} />],
   do: ['Dispatches', <I.TruckOutlined />],
   inv: ['Invoices', <I.FileTextOutlined />],
-  org: ['Organizations', <I.BankOutlined />],
+  // organization = the same icon as My organization in the account menu; contact company = a company with its own structure
+  org: ['Organizations', <I.TeamOutlined />],
   member: ['Members', <I.UserOutlined />],
-  company: ['Contact companies', <I.ShopOutlined />],
+  company: ['Contact companies', <I.ApartmentOutlined />],
   contact: ['Contacts', <I.ContactsOutlined />],
 };
 // every searchable object: label, note, tag, the fields search looks at ([name, value]) and how to open it
@@ -17753,8 +18541,9 @@ function searchIndex(dos) {
   const invs = invoices(false).map((x, i) => ({ kind: 'inv', id: x.id, label: x.id, note: `${x.party}, ${x.shipment}`, tag: x.status,
     fields: [['ID', String(48210 + i)], ['Number', x.id]], run: () => go(SHIPMENT_PATH + '/accounting/invoices/' + x.id) }));
   const orgs = uniq(['Maxton Shipping', ...ACCOUNT_CUSTOMERS.map((c) => c.company)]).map((name) => {
-    const c = ACCOUNT_CUSTOMERS.find((x) => x.company === name);
-    return { kind: 'org', id: name, label: name, note: c ? `Customer, ${c.city}` : 'Your organization', fields: [['Name', name]],
+    // Maxton Shipping is your own organization, even where the customer list has it too
+    const c = name === 'Maxton Shipping' ? null : ACCOUNT_CUSTOMERS.find((x) => x.company === name);
+    return { kind: 'org', id: name, label: name, note: c ? `Customer, ${c.city}` : 'Los Angeles, US', tag: c ? c.status : 'Active', fields: [['Name', name]],
       run: () => go(c ? '/profile?tab=customers' : '/profile') };
   });
   const members = uniq(USERS.map((u) => u.email)).map((e) => USERS.find((u) => u.email === e)).map((u) => ({ kind: 'member', id: u.email, label: u.name, note: `${u.email}, ${u.role}`,
@@ -17826,18 +18615,18 @@ function CommandPalette({ open, onClose }) {
             {list.map((it) => { n += 1; const idx = n; return (
               <Flex key={it.key} align="center" gap={TOKEN.marginSM} className={'cmdk-item' + (idx === i ? ' active' : '')} onMouseMove={() => setI(idx)} onClick={() => run(it)}>
                 <Flex style={{ color: TOKEN.colorTextTertiary, flex: 'none' }}>{it.icon}</Flex>
-                <Text style={{ flex: 'none', maxWidth: '50%' }} ellipsis>{it.label}</Text>
-                {it.note && <Text type="secondary" ellipsis style={{ flex: it.match ? '0 1 auto' : 1, minWidth: 0 }}>{it.note}{it.match ? ',' : ''}</Text>}
+                <Text style={{ flex: 'none', maxWidth: '50%' }} ellipsis><SearchHit text={it.label} term={term} /></Text>
+                {it.note && <Text type="secondary" ellipsis style={{ flex: it.match ? '0 1 auto' : 1, minWidth: 0 }}><SearchHit text={it.note} term={term} />{it.match ? ',' : ''}</Text>}
                 {it.match ? (
                   <Flex align="center" gap={TOKEN.marginXXS} style={{ flex: 1, minWidth: 0, color: TOKEN.colorTextDescription }}>
                     {SEARCH_FIELD_ICON(it.match[0])}
-                    <Text type="secondary" strong ellipsis style={{ minWidth: 0 }}>{it.match[1]}</Text>
+                    <Text type="secondary" ellipsis style={{ minWidth: 0 }}><SearchHit text={it.match[1]} term={term} /></Text>
                   </Flex>
                 ) : !it.note && <span style={{ flex: 1 }} />}
                 {it.tag && <Tag color={STATUS_COLOR[it.tag] || 'primary'} variant="outlined" style={{ marginInlineEnd: 0, flex: 'none' }}>{it.tag}</Tag>}
               </Flex>
             ); })}
-            {more > 0 && <Text type="secondary" style={{ display: 'block', fontSize: TOKEN.fontSizeSM, padding: `${TOKEN.paddingXXS}px ${TOKEN.paddingXS}px` }}>{more} more {more === 1 ? 'result' : 'results'}. Keep typing to narrow down</Text>}
+            {more > 0 && <Text type="secondary" style={{ display: 'block', fontSize: TOKEN.fontSizeSM, padding: `${TOKEN.paddingXXS}px ${TOKEN.paddingXS}px` }}>Showing the first {SEARCH_MAX} results. Keep typing to narrow the search.</Text>}
           </div>
         ))}
         {!flat.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={`Nothing found for “${q}”`} />}

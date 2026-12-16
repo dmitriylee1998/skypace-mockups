@@ -402,8 +402,6 @@
 }
 .app.concept .panel-body .do-card:has(> .ant-flex-vertical[style*="background"]):not([id="ip-money"]) { gap: var(--ds-space-xs) !important; }
 .app.concept .panel-body .do-card:has(> .ant-flex-vertical[style*="background"]):not([id="ip-money"]) > .ant-flex:first-child:has(strong) { margin-bottom: var(--ds-space-xxs); }
-/* location blocks: the boxes already separate the content — no line under the title */
-.app.concept .panel-body .do-card:has(> .ant-flex-vertical[style*="background"]):not([id="ip-money"]) > .ant-flex:first-child:has(strong) { border-bottom: 0 !important; padding-bottom: 0 !important; margin-bottom: 0; }
 
 /* Shipment Overview: a table that fills its white block (title inside) — no own frame */
 .app.concept .so-flush .ant-table, .app.concept .so-flush .ant-table-container { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
@@ -614,7 +612,6 @@
 
 /* Dispatch order right column as Figma Dispatches new (2026-11-26): Cost Tracking and Documents have no line under the title;
    document times in the regular text size */
-.app.concept .panel-body .do-card.do-card-plain > :is(.do-box-head, b:first-child) { border-bottom: 0 !important; padding-bottom: 0 !important; }
 .app.concept .panel-body :is(.do-main, .do-side) .do-doc-row .do-sub { font-size: var(--ds-font-size); }
 
 /* ---------- Quote shipments results (as qa.freightune.co /quote-requests/new) ---------- */
@@ -721,3 +718,25 @@
 /* road quote card: distance centered above the transit time */
 .iq-mid { position: relative; }
 .iq-km { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+
+/* Drayage shipment pages: 16 to the left of the blocks and 16 under the title line */
+.app.concept .panel .columns > .content-wrap.dr-content { padding-left: var(--ds-space); }
+.app.concept .content-wrap.dr-content .cn-wrap > .shipment-title-row { margin-bottom: calc(var(--ds-space) - var(--ds-space-xs)); }
+
+/* Planning right column (Container journey, General information, Cutoffs, Free time): title 8/16, the line under it runs to the card edges (Figma Card / Sidebar, PL / Journey card) */
+.app.concept .panel-body .col-right > .card > .card-head,
+.app.concept .panel-body .col-right > .card.free-time-card > .card-head {
+  margin: calc(-1 * var(--ds-space-sm)) calc(-1 * var(--ds-space)) 0;
+  padding: var(--ds-space-xs) var(--ds-space) !important;
+  border-bottom: 1px solid var(--ds-border-secondary);
+}
+
+/* every white block: title 8/16, the line under it runs to the block edges, content starts 12 below (Figma IP / Card, DO cards, Card / Sidebar) */
+.app.concept .panel-body .do-card:not([id="ip-money"]) > :is(.do-box-head, b:first-child, .ant-flex:first-child:has(strong)),
+.app.concept .panel-body .card:not(:has(> .mini-tiles)) > .card-head {
+  margin: calc(-1 * var(--ds-space-sm)) calc(-1 * var(--ds-space)) calc(var(--ds-space-sm) - var(--ds-space-xs)) !important;
+  padding: var(--ds-space-xs) var(--ds-space) !important;
+  border-bottom: 1px solid var(--ds-border-secondary);
+}
+/* Planning right column cards already keep 12 between the title and the content */
+.app.concept .panel-body .col-right > .card > .card-head { margin-bottom: 0 !important; }

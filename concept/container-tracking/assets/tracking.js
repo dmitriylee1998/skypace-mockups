@@ -125,7 +125,34 @@
   const ExpandArrow = ({ open }) => html`<${ChevronIcon} dir=${open ? 'up' : 'down'} />`;
 
   // Route in the Planning style: rail (1px line + 8px dot), grey stop cards, transport rows with a ringed icon
+  // embed (Skypace drawer), Figma 9529:182764: one gray block per location (name in caps, terminal, events with dates), rail with a dot on the left
+  function RouteEmbed({ s }) {
+    const last = s.stops.length - 1;
+    const when = (at) => dayjs(at.replace(' ', 'T')).format('D MMM YYYY, HH:mm');
+    return html`<div className="ct-route">${s.stops.map((st, i) => {
+      const reached = st.events.some((e) => SP.isPast(e.at));
+      const leg = s.legs[i];
+      return html`<div key=${i} className="ct-loc">
+        <div className="ct-rail"><span className=${'ct-dot' + (reached ? ' done' : '')}></span><span className=${'ct-line' + (leg && leg.p > 0 ? ' done' : '') + (i === last ? ' end' : '')}></span></div>
+        <div className="ct-box">
+          <div>
+            <div className="ct-loc-name">${SP.place(st.loc)}</div>
+            ${st.terminal && html`<div className="ct-loc-sub">${st.terminal}</div>`}
+          </div>
+          <div className="ct-evs">${st.events.map((e, j) => {
+            const past = SP.isPast(e.at);
+            return html`<div key=${j} className="ct-ev">
+              <div className="ct-ev-n"><div>${e.t}</div>${/vessel/i.test(e.t) && html`<div className="ct-ev-v">${s.vessel.name} / ${s.vessel.voyage}</div>`}</div>
+              <div className=${'ct-ev-d' + (past ? '' : ' est')}>${e.at ? when(e.at) : html`<${A.Tag} variant="outlined">—<//>`}</div>
+            </div>`;
+          })}</div>
+        </div>
+      </div>`;
+    })}</div>`;
+  }
+
   function RouteTimeline({ s }) {
+    if (EMBED) return html`<${RouteEmbed} s=${s} />`;
     const all = s.stops.flatMap((st) => st.events);
     const lastPast = [...all].reverse().find((e) => SP.isPast(e.at));
     const [closed, setClosed] = useState({});
@@ -197,6 +224,27 @@
       [s.ata ? 'ATA' : 'ETA', SP.fmtDate(s.ata || s.eta)],
       s.kind === 'bl' && ['Containers', `${s.containers.length}, ${s.containers.map((c) => SHIPMENTS[c].type.split(' ')[0]).join(', ')}`],
     ].filter(Boolean).map(([label, children], i) => ({ key: String(i), label, children }));
+    // embed (Skypace drawer): fields grouped by meaning, each group a gray block, label above value (as DoFields in the prototype)
+    if (EMBED) {
+      const mono = (v) => html`<span className="mono">${v}</span>`;
+      const groups = [
+        ['Container', [
+          s.kind === 'container' && ['Size / type', `${s.type}, ISO ${s.iso}`],
+          ['Carrier', SP.CARRIERS[s.carrier].name],
+          s.kind === 'bl' && ['Containers', `${s.containers.length}, ${s.containers.map((c) => SHIPMENTS[c].type.split(' ')[0]).join(', ')}`],
+        ]],
+        ['References', [['Bill of lading', mono(s.kind === 'bl' ? s.number : s.bl)], ['Booking', mono(s.booking)]]],
+        ['Vessel', [['Vessel', `${s.vessel.name}, ${s.vessel.voyage}`], ['IMO / flag', `${s.vessel.imo}, ${s.vessel.flag}`]]],
+        ['Route', [
+          ['Port of loading', SP.place(pol.loc)], ['ATD', SP.fmtDate(s.atd)],
+          ['Port of discharge', SP.place(pod.loc)], [s.ata ? 'ATA' : 'ETA', SP.fmtDate(s.ata || s.eta)],
+          del !== pod && ['Place of delivery', SP.place(del.loc)],
+        ]],
+      ];
+      return html`<div className="ct-details">${groups.map(([title, rows]) => html`<div key=${title} className="ct-group">
+        <div className="ct-fields">${rows.filter(Boolean).map(([l, v]) => html`<div key=${l} className="ct-field"><div className="ct-field-l">${l}</div><div className="ct-field-v">${v}</div></div>`)}</div>
+      </div>`)}</div>`;
+    }
     return html`<div style=${{ padding: '12px 16px 20px' }}><${A.Descriptions} column=${1} size="small" items=${items} labelStyle=${{ color: C.secondary, width: 140 }} /></div>`;
   }
 
@@ -205,6 +253,8 @@
   }
 
   // Figma «Tracking/Container row» (mZKwMgdnqq2tyNrTukYf6m 10001:2768): icon plate, number + size tag, status tag, chevron
+  // embed: container type as in the Skypace list (40' ST / 40' HC / 20' RF)
+  const typeShort = (type) => type.replace(/'.*/, "' ") + (/High Cube/.test(type) ? 'HC' : /Reefer/.test(type) ? 'RF' : 'ST');
   const sizeShort = (type) => type.replace(/'.*/, "'") + (/High Cube/.test(type) ? 'HC' : /Reefer/.test(type) ? 'RF' : 'DV');
   function Containers({ bl, onOpen }) {
     const list = bl.containers.map((id) => SHIPMENTS[id]);
@@ -214,8 +264,8 @@
         return html`<button key=${c.id} type="button" className="ctr-row" onClick=${() => onOpen(c.id)}>
           <span className="ic"><img src="assets/icons/containers.svg" width="16" height="16" alt="" /></span>
           <span className="txt">
-            <span className="line"><${A.Typography.Text} strong>${c.number}<//><${A.Tag} variant="filled">${sizeShort(c.type)}<//></span>
-            <${A.Tag} variant="filled" color=${st.color === 'blue' ? undefined : st.color} style=${st.color === 'blue' ? { background: C.primary1, color: C.primary } : null}>${st.label}<//>
+            <span className="line"><${A.Typography.Text} strong>${c.number}<//><${A.Tag} variant=${EMBED ? 'outlined' : 'filled'}>${EMBED ? typeShort(c.type) : sizeShort(c.type)}<//></span>
+            <${A.Tag} variant=${EMBED ? 'outlined' : 'filled'} color=${st.color === 'blue' ? undefined : st.color} style=${st.color === 'blue' ? { background: C.primary1, color: C.primary } : null}>${st.label}<//>
           </span>
           <img className="chev" src="assets/icons/right.svg" width="20" height="20" alt="" />
         </button>`;
@@ -271,7 +321,7 @@
                 <span className="dt-num-text" title=${s.number}>${s.number}</span>
               </div>
               <div className="dt-tags">
-                <${A.Tag} className="kind-tag">${s.kind === 'bl' ? 'B/L' : bl ? `Container ${bl.containers.indexOf(s.id) + 1} of ${bl.containers.length}` : 'Container'}<//>
+                <${A.Tag} className="kind-tag" variant=${EMBED ? 'outlined' : undefined}>${s.kind === 'bl' ? 'B/L' : EMBED ? typeShort(s.type) : bl ? `Container ${bl.containers.indexOf(s.id) + 1} of ${bl.containers.length}` : 'Container'}<//>
                 <${SP.StatusTag} s=${s} />
               </div>
               <div className="dt-carrier">${SP.CARRIERS[s.carrier].name}, ${s.kind === 'bl' ? `${s.containers.length} containers` : s.type.replace(' Dry', '')}</div>
