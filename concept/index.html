@@ -6508,13 +6508,12 @@ function DrOverview({ s }) {
 }
 
 /* ---------- Transportation / Ocean information (spec 5.8): route blocks on the left, tracking / ocean booking / cutoffs / free time on the right ---------- */
-// full: everything is shown at once, the containers do not collapse
-function DrLocCard({ s, name, addr, fields, rows, note, full }) {
+function DrLocCard({ s, name, addr, fields, rows, note }) {
   const { token } = antd.theme.useToken(); const { Text } = Typography; const { Row, Col } = antd;
   const { customer } = useDr();
-  const [open, setOpen] = useState(!!full);
+  const [open, setOpen] = useState(false);
   return (
-    <DrInset gap={full ? token.marginSM : token.marginXS}>
+    <DrInset gap={token.marginXS}>
       <Flex align="flex-start" gap={token.marginXS}>
         <Flex vertical style={{ flex: 1, minWidth: 0 }}><Text strong>{name}</Text><Text type="secondary">{addr}</Text></Flex>
         {!customer && <Tooltip title="Edit"><Button color="primary" variant="link" icon={<I.EditOutlined />} aria-label={`Edit ${name}`} onClick={() => message.info('Edit location')} /></Tooltip>}
@@ -6522,7 +6521,7 @@ function DrLocCard({ s, name, addr, fields, rows, note, full }) {
       <Divider style={{ margin: 0 }} />
       <Flex align="center" gap={token.marginXS}>
         <Row gutter={[token.margin, token.marginXS]} style={{ flex: 1 }}>{fields.map(([l, v]) => <Col key={l} span={24 / fields.length}><DrField label={l} value={v} /></Col>)}</Row>
-        {!full && <Button type="text" size="small" icon={<ExpandArrow open={open} />} aria-label={open ? 'Hide containers' : 'Show containers'} onClick={() => setOpen(!open)} />}
+        <Button type="text" size="small" icon={<ExpandArrow open={open} />} aria-label={open ? 'Hide containers' : 'Show containers'} onClick={() => setOpen(!open)} />
       </Flex>
       {note}
       {open && <Table size="small" pagination={false} rowKey="key" dataSource={rows}
@@ -6661,27 +6660,11 @@ function DrTransport({ s }) {
   const edit = (label, section) => (customer
     ? <LinkBtn onClick={() => request(section)}>Request changes</LinkBtn>
     : <LinkBtn icon={<I.EditOutlined />} label={label} onClick={() => message.info(`${label} ${section.toLowerCase()}`)} />);
-  // customer: CY and CTO with their earliest dates instead of the route (import: the yard takes the empty, the terminal releases the full)
-  const yardStep = steps[exp ? 1 : 5]; const termStep = steps[3]; const qty = ['Container quantity', String(s.qty)];
-  const locations = [
-    ['CY locations', s.yard, s.yardAddr, yardStep, exp
-      ? [['Earliest release date', f(yardStep.when.add(-1, 'day'))], qty, ['Status', `${n(yardStep)} gated out`]]
-      : [['Earliest release date', f(yardStep.when)], ['Return by', yardStep.when.add(4, 'day').format('DD MMM')], qty, ['Status', `${n(yardStep)} returned`]]],
-    ['CTO location', s.terminal, s.terminalAddr, termStep, exp
-      ? [['Earliest receiving date', f(termStep.when.add(-1, 'day'))], ['Terminal cutoff', f(termStep.when.add(3, 'day').hour(18))], qty, ['Status', `${n(termStep)} gated in`]]
-      : [['Earliest receiving date', f(termStep.when.add(-1, 'day').hour(16))], ['Last free day', termStep.when.add(4, 'day').format('DD MMM')], qty, ['Status', `${n(termStep)} picked up`]]],
-  ];
   const cut = (d, h) => steps[3].when.add(d, 'day').hour(h).minute(0).format('DD MMM, HH:mm');
   const transport = x.por && (x.por.kind === 'Sea' ? vv : x.por.kind === 'Road' ? 'Truck' : 'Rail');
   return (
     <div className="content">
-      <div className="col-left">{customer
-        ? <Flex vertical gap={token.marginXS}>{locations.map(([title, name, addr, m, fields]) => (
-          <DrCard key={title} title={title} extra={<DrEditBtn section={title} />}>
-            <DrLocCard full s={s} name={name} addr={addr} fields={fields} rows={m.rows} />
-          </DrCard>
-        ))}</Flex>
-        : <PlanningRoute key={s.id} st={st} act={act} route={route} />}</div>
+      <div className="col-left"><PlanningRoute key={s.id} st={st} act={act} route={route} /></div>
       {trk && <CtMapDrawer r={{ number: s.bn, map: CT_BL, tab: 'ctr' }} onClose={() => setTrk(false)} />}
       <div className="col-right">
         <JourneyViewA state={drJourney(s, steps)} total={s.qty} onFull={() => go('/tools/container-tracking')} />
