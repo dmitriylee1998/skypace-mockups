@@ -747,3 +747,9 @@
 /* drayage location cards: table rows on the card's gray, not white */
 .app.concept .dr-content .col-left .ant-table-wrapper:not(.doc-table):not(#_) .ant-table { background: transparent !important; }
 .app.concept .dr-content .col-left .ant-table-tbody > tr > td.ant-table-cell-fix { background: var(--ds-gray-1) !important; }
+
+/* expanded cargo row: three gray boxes with a border, the same 3 columns so the fields line up */
+.app.concept .panel-body .cargo-details .do-fields {
+  padding: var(--ds-space-sm) var(--ds-space) !important; border: var(--ant-line-width) solid var(--ds-border-secondary) !important; border-top: var(--ant-line-width) solid var(--ds-border-secondary) !important;
+}
+.app.concept .panel-body .cargo-details .do-fields-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ds-space); }

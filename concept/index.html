@@ -2041,7 +2041,7 @@
 </style>
 <script src="design-system/theme.js?v=concept2"></script>
 <link rel="stylesheet" href="design-system/system.css?v=20261215" />
-<link rel="stylesheet" href="design-system/concept.css?v=186" />
+<link rel="stylesheet" href="design-system/concept.css?v=187" />
 </head>
 <body>
 <div id="root"></div>
@@ -2061,7 +2061,7 @@ const { useState, useEffect, useMemo, useRef, useCallback } = React;
 const {
   ConfigProvider, Button, Tag: AntTag, Menu, Breadcrumb, Avatar, Progress, Drawer, Form, Input, Select, DatePicker,
   InputNumber, Radio, Dropdown, Tabs, Divider, FloatButton, List, Tooltip, Table, Alert,
-  Popconfirm, Empty, Grid, message, Segmented, Upload, Modal, Checkbox, Space, Typography, Popover, AutoComplete, Skeleton, Slider, Collapse, Result, Flex, Steps, Descriptions, Badge, Card, Timeline, Tree,
+  Popconfirm, Empty, Grid, message, Segmented, Upload, Modal, Checkbox, Space, Typography, Popover, AutoComplete, Skeleton, Slider, Collapse, Result, Flex, Steps, Descriptions, Badge, Card, Timeline, Tree, TimePicker,
 } = antd;
 const I = icons;
 /* Status tags use only the Tag colors of the DS (Figma Tag outlined: green · blue · Primary · default · gold · red):
@@ -6617,12 +6617,13 @@ function DrTransport({ s }) {
   const yardCard = (m, fields) => <DrLocCard s={s} name={s.yard} addr={s.yardAddr} fields={fields} rows={m.rows} />;
   const termCard = (m, fields) => <DrLocCard s={s} name={s.terminal} addr={s.terminalAddr} fields={fields} rows={m.rows} />;
   // export: after departure the ocean part is followed in Container Tracking
-  const oceanNote = <Alert type="info" showIcon title={`After departure the containers sail on ocean booking ${s.bn}. Follow them in Container Tracking.`}
-    action={<Button type="link" size="small" style={{ paddingInline: 0 }} onClick={() => go('/tools/container-tracking')}>Open tracking</Button>} />;
+  const [trk, setTrk] = React.useState(false);
+  const oceanNote = <Alert type="info" showIcon title={exp ? `After departure the containers sail on ocean booking ${s.bn}. Follow them in Container Tracking.` : `Before arrival the containers sail on ocean booking ${s.bn}. Follow them in Container Tracking.`}
+    action={<Button type="link" size="small" style={{ paddingInline: 0 }} onClick={() => setTrk(true)}>Open tracking</Button>} />;
   // import: a late vessel — warning and the past date under Arrival
   const arr = steps[1] && steps[1].when;
   const arrival = !exp && (x.delay
-    ? <Flex vertical><Flex align="center" gap={token.marginXXS}><I.WarningFilled style={{ color: token.colorWarning }} aria-label="Delayed" /><Text>{f(arr.add(x.delay, 'day'))}</Text></Flex><Text type="secondary" delete style={{ fontSize: token.fontSizeSM }}>{f(arr)}</Text></Flex>
+    ? <Flex vertical><Flex align="center" gap={token.marginXXS}><I.ExclamationCircleFilled style={{ color: token.colorWarning }} aria-label="Delayed" /><Text>{f(arr.add(x.delay, 'day'))}</Text></Flex><Text type="secondary" delete style={{ fontSize: token.fontSizeSM }}>{f(arr)}</Text></Flex>
     : f(arr));
   const vv = `${s.vessel} / ${s.voyage}`;
   const stops = exp ? [
@@ -6642,6 +6643,7 @@ function DrTransport({ s }) {
     { key: 'term', name: `${s.terminal}, ${s.terminalCity}`, tag: tag(steps[3], 'Picked up', 'Picking up'), sub: [`${steps[1].done ? 'ATA' : 'ETA'}: ${f(arr.add(x.delay || 0, 'day'))}`, `Picked up: ${n(steps[3])}`],
       body: [
         { key: 'arr', title: 'Arrival', boxes: [['Arriving Transport', [['Vessel/Voyage', vv], [steps[1].done ? 'Actual Arrival' : 'Estimated Arrival', arrival]]]] },
+        { key: 'ocean', node: oceanNote },
         { key: 'full', title: 'Full pickup', node: termCard(steps[3], [['Available', f(steps[2].when)], ['Last free day', steps[3].when.add(4, 'day').format('DD MMM')], ['Status', `${n(steps[3])} picked up`]]) },
       ] },
     { transport: 'Truck', icon: 'truck' },
@@ -6663,6 +6665,7 @@ function DrTransport({ s }) {
   return (
     <div className="content">
       <div className="col-left"><PlanningRoute key={s.id} st={st} act={act} route={route} /></div>
+      {trk && <CtMapDrawer r={{ number: s.bn, map: CT_BL, tab: 'ctr' }} onClose={() => setTrk(false)} />}
       <div className="col-right">
         <JourneyViewA state={drJourney(s, steps)} total={s.qty} onFull={() => go('/tools/container-tracking')} />
         <div className="card" style={{ gap: TOKEN.marginSM }}>
@@ -6732,7 +6735,7 @@ function DrDocuments({ s }) {
     s.status !== 'Pending Confirmation' && { key: 'sc', name: `Shipment confirmation ${s.id}.pdf`, type: 'Shipment confirmation', by: s.ops, at: d0 },
   ].filter(Boolean);
   const columns = [
-    { title: 'Document', dataIndex: 'name', render: (v) => <Flex align="center" gap={token.marginXS}><I.FileTextOutlined style={{ color: token.colorTextSecondary }} /><Link onClick={() => message.info(`Open ${v}`)}>{v}</Link></Flex> },
+    { title: 'Document', dataIndex: 'name', render: (v) => <Flex align="center" gap={token.marginXS}><I.FileTextOutlined style={{ color: token.colorTextSecondary }} /><Text style={{ cursor: 'pointer' }} onClick={() => message.info(`Open ${v}`)}>{v}</Text></Flex> },
     { title: 'Type', dataIndex: 'type', width: 240 },
     { title: 'Added by', dataIndex: 'by', width: 200 },
     { title: 'Added', dataIndex: 'at', width: 140, render: (v) => v.format('D MMM, HH:mm') },
@@ -6952,10 +6955,9 @@ function DrConfirmDrawer({ s, onClose, onConfirm }) {
             {status && (open ? <Button size="small" color="default" variant="solid" onClick={() => setEditing(null)}>Done</Button>
               : <Button size="small" icon={<I.EditOutlined />} onClick={() => setEditing(k)}>Edit</Button>)}
           </Flex>
-          {/* body: the section's fields sit in one gray block */}
+          {/* body: the section's fields sit right in the white card, without a gray block */}
           <div style={{ padding: `${token.paddingSM}px ${token.padding}px` }}>
-            {/* plain: a section of its own boxes (Schedule, Locations, Services) without the gray block */}
-            <div style={plain ? undefined : { background: 'var(--ds-gray-1)', border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG, padding: `${token.paddingSM}px ${token.padding}px` }}>
+                        <div>
               <Form layout="vertical" component={false}>{children(open)}</Form>
             </div>
           </div>
@@ -7060,16 +7062,17 @@ function DrConfirmDrawer({ s, onClose, onConfirm }) {
               </Flex>}
             </Section>
 
-            <Section k="locations" title="CY / Terminal Locations" plain>{(open) => {
-              // an empty location is just the add slot, without the white box around it
-              const yardBox = !open && !v.yard ? add('Add container yard', 'locations') : box('Container Yard', open
-                ? row([item('Container yard', <Select value={v.yard || undefined} onChange={set('yard')} options={yards} placeholder="Select container yard" />, true), item('Earliest release', date('release'))])
-                : row([cell('Container yard', v.yard), cell('Earliest release', fmt(v.release))]));
-              const termBox = !open && !v.terminal ? add('Add terminal', 'locations') : box('Terminal', open
-                ? row([item('Terminal', <Select value={v.terminal || undefined} onChange={set('terminal')} options={terminals} placeholder="Select terminal" />, true), item(exp ? 'Earliest receiving' : 'Available for pickup', date('receiving'))])
-                : row([cell('Terminal', v.terminal), cell(exp ? 'Earliest receiving' : 'Available for pickup', fmt(v.receiving))]));
-              const group = (t, b) => <Flex vertical gap={token.marginXS}><Text strong>{t}</Text>{b}</Flex>;
-              return <Flex vertical gap={token.marginSM}>{exp ? <>{group('Empty pickup', yardBox)}{group('Full return', termBox)}</> : <>{group('Full pickup', termBox)}{group('Empty return', yardBox)}</>}</Flex>;
+            <Section k="locations" title="CY / Terminal Locations">{(open) => {
+              // locations stay in a gray block (there can be several): one row per location, a line between them
+              const addLink = (label) => <Button type="link" size="small" icon={<I.PlusOutlined />} style={{ paddingInline: 0, alignSelf: 'flex-start' }} onClick={() => setEditing('locations')}>{label}</Button>;
+              const yardRow = (t) => open
+                ? row([item(`${t}: container yard`, <Select value={v.yard || undefined} onChange={set('yard')} options={yards} placeholder="Select container yard" />, true), item('Earliest release', date('release'))])
+                : row([cell(t, v.yard ? <Flex vertical><Text>{v.yard}</Text><Text type="secondary">Container yard</Text></Flex> : addLink('Add container yard')), cell('Earliest release', fmt(v.release))]);
+              const termRow = (t) => open
+                ? row([item(`${t}: terminal`, <Select value={v.terminal || undefined} onChange={set('terminal')} options={terminals} placeholder="Select terminal" />, true), item(exp ? 'Earliest receiving' : 'Available for pickup', date('receiving'))])
+                : row([cell(t, v.terminal ? <Flex vertical><Text>{v.terminal}</Text><Text type="secondary">Terminal</Text></Flex> : addLink('Add terminal')), cell(exp ? 'Earliest receiving' : 'Available for pickup', fmt(v.receiving))]);
+              const [a, b] = exp ? [yardRow('Empty pickup'), termRow('Full return')] : [termRow('Full pickup'), yardRow('Empty return')];
+              return <Flex vertical gap={token.paddingSM} style={{ background: 'var(--ds-gray-1)', border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG, padding: `${token.paddingSM}px ${token.padding}px` }}>{a}<Divider style={{ margin: 0 }} />{b}</Flex>;
             }}</Section>
 
             <Section k="services" title="Services" status={false} plain>{() => (
@@ -8154,6 +8157,11 @@ const FREE_SEARCHES = 5;
 const store = {
   get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable: limit lives for this page only */ } },
+};
+/* Road search and the open booking drawer survive a page reload (this tab only): dates come back as dayjs */
+const tabStore = {
+  get: (k) => { try { const x = sessionStorage.getItem(k); return x ? JSON.parse(x, (_, val) => (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(val) ? dayjs(val) : val)) : null; } catch { return null; } },
+  set: (k, val) => { try { if (val == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, JSON.stringify(val)); } catch { /* storage unavailable */ } },
 };
 let memoryUsed = 0;
 const usedSearches = () => Math.max(memoryUsed, store.get('skypace.freeSearches', 0));
@@ -9736,7 +9744,7 @@ function QnRoadAddressPanel({ v, set }) {
 /* several ports/ramps can be picked: ports = [{ port, terminals }] (terminals [] = any terminal of the port); port / terminals keep the first one */
 const qnPicks = (v) => v.ports || (v.port ? [{ port: v.port, terminals: v.terminals }] : []);
 const qnSetPicks = (ports) => ({ ports, port: ports[0]?.port || null, terminals: ports[0]?.terminals || [] });
-/* Import Port/Ramp: one search field with the picked port or terminals as tags; the list shows ports/ramps with their terminals nested,
+/* Port/Ramp (Export and Import): one search field with the picked port or terminals as tags; the list shows ports/ramps with their terminals nested,
    each row has + (Select mode="multiple"); a terminal of a port that is already picked whole shows as included */
 const qnPortIcon = (x) => (/rail ramp/.test(x.label) ? <I.NodeIndexOutlined /> : <Ic n="port" size={16} />);
 function QnRoadPortImport({ v, set }) {
@@ -9746,19 +9754,18 @@ function QnRoadPortImport({ v, set }) {
   const portOf = (k) => String(k).split(QN_TK)[0];
   const picks = qnPicks(v);
   const value = picks.flatMap((p) => (p.terminals.length ? p.terminals.map((t) => p.port + QN_TK + t) : [p.port]));
-  const options = [];
-  ports.forEach((x) => {
+  /* one list: each port, then its terminals under it; picks stay in place and are marked (check),
+     terminals of a whole picked port read «Already included with …» */
+  const inQ = (x) => !q || includesQ(q, x.label) || qnTerminals(x.value).some((t) => includesQ(q, t));
+  const rows = [];
+  ports.filter(inQ).forEach((x) => {
+    const whole = picks.some((p) => p.port === x.value && !p.terminals.length);
+    rows.push({ value: x.value, label: shortPlace(x.value), port: x, kind: 'port' });
     const ts = qnTerminals(x.value);
-    const portHit = includesQ(q, x.label);
-    const tsHit = q ? ts.filter((t) => includesQ(q, t)) : [];
-    if (q && !portHit && !tsHit.length) return;
-    options.push({ value: x.value, label: shortPlace(x.value), port: x, kind: 'port' });
-    const showTs = q ? (portHit ? ts : tsHit) : (x.value === v.port || near[0]?.value === x.value) ? ts : [];
-    showTs.forEach((t) => {
-      const whole = picks.some((p) => p.port === x.value && !p.terminals.length);
-      options.push({ value: x.value + QN_TK + t, label: t, kind: 'terminal', port: x, disabled: whole, whole });
-    });
+    (!q || includesQ(q, x.label) ? ts : ts.filter((t) => includesQ(q, t))).forEach((t) =>
+      rows.push({ value: x.value + QN_TK + t, label: t, kind: 'terminal', port: x, disabled: whole, whole }));
   });
+  const options = rows.length ? [{ label: q ? 'Results' : near.length ? 'Nearby ports/ramps' : 'All ports/ramps', title: 'rows', options: rows }] : [];
   const onChange = (keys) => {
     // group the tags by port, in the order they were added; a whole port wins over its terminals
     const ports = [];
@@ -9773,27 +9780,25 @@ function QnRoadPortImport({ v, set }) {
   const listHeight = TOKEN.controlHeightLG * 9;
   return (
     <div style={{ position: 'relative', minHeight: TOKEN.controlHeightLG + listHeight + TOKEN.marginXS * 2 }}>
-      <Select mode="multiple" open autoFocus showSearch filterOption={false} searchValue={q} onSearch={setQ} value={value} onChange={onChange}
-        placeholder="Search a city, UN/LOCODE or terminal" size="large" style={{ width: '100%' }} listHeight={listHeight}
+      {/* plain antd multiple Select: its own tags (labelInValue keeps the short names while searching) */}
+      <Select mode="multiple" open autoFocus showSearch filterOption={false} searchValue={q} onSearch={setQ} labelInValue
+        value={value.map((k) => ({ value: k, label: String(k).includes(QN_TK) ? String(k).slice(portOf(k).length + 1) : shortPlace(k) }))}
+        onChange={(items) => onChange(items.map((x) => String(x.value)))}
+        placeholder="Search a city, UN/LOCODE or terminal" style={{ width: '100%' }} listHeight={listHeight}
         getPopupContainer={(n) => n.parentNode} popupMatchSelectWidth={388} options={options} suffixIcon={null}
-        tagRender={({ value: k, closable, onClose }) => (
-          <Tag closable={closable} onClose={onClose} color="primary" style={{ marginInlineEnd: TOKEN.marginXXS }}>
-            {String(k).includes(QN_TK) ? String(k).slice(portOf(k).length + 1) : shortPlace(k)}
-          </Tag>
-        )}
         menuItemSelectedIcon={null}
         optionRender={({ data: o }) => {
           const on = value.includes(o.value);
           const pad = o.kind === 'terminal' ? { paddingLeft: TOKEN.paddingLG } : null;
           return (
             <Flex align="center" gap={TOKEN.marginSM} style={pad}>
-              <span style={{ display: 'inline-flex', color: TOKEN.colorTextSecondary }}>{o.whole ? <I.CheckOutlined /> : o.kind === 'port' ? qnPortIcon(o.port) : <Ic n="container" size={16} />}</span>
+              <span style={{ display: 'inline-flex', color: TOKEN.colorTextSecondary }}>{o.kind === 'port' ? qnPortIcon(o.port) : <Ic n="container" size={16} />}</span>
               <Flex vertical style={{ flex: 1, minWidth: 0 }}>
                 <Typography.Text ellipsis>{o.kind === 'port' ? o.port.label : o.label}</Typography.Text>
                 {o.whole ? <Typography.Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>Already included with {shortPlace(o.port.value)}</Typography.Text>
-                  : o.kind === 'port' && o.port.dist ? <Typography.Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>{o.port.dist} from the delivery address</Typography.Text> : null}
+                  : o.kind === 'port' && o.port.dist ? <Typography.Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>{o.port.dist} from the {v.direction === 'Export' ? 'pickup' : 'delivery'} address</Typography.Text> : null}
               </Flex>
-              {!o.whole && <Button size="small" color={on ? 'primary' : 'default'} variant="filled" icon={on ? <I.CheckOutlined /> : <I.PlusOutlined />} tabIndex={-1} />}
+              <Button size="small" color={on || o.whole ? 'primary' : 'default'} variant="filled" icon={on || o.whole ? <I.CheckOutlined /> : <I.PlusOutlined />} tabIndex={-1} />
             </Flex>
           );
         }}
@@ -9801,71 +9806,20 @@ function QnRoadPortImport({ v, set }) {
     </div>
   );
 }
-/* Port/Ramp: antd Tree, checkable — a port is a parent node, its terminals are children; one port at a time */
 const QN_TK = '|';
+/* Port/Ramp panel: search field with tags + list (QnRoadPortImport), then the cutoff (Export) or the release date (Import) */
 function QnRoadPortPanel({ v, set }) {
-  const near = qnNearPorts(v);
   const exp = v.direction === 'Export';
-  const [q, setQ] = useState('');
-  const [expanded, setExpanded] = useState(() => (v.port ? [v.port] : []));
-  const termHit = (x) => !!q && qnTerminals(x.value).some((t) => includesQ(q, t));
-  const match = (x) => includesQ(q, x.label) || termHit(x);
-  const node = (x) => {
-    const all = qnTerminals(x.value);
-    const hits = q && !includesQ(q, x.label) ? all.filter((t) => includesQ(q, t)) : all;
-    return {
-      key: x.value, label: x.label, dist: x.dist, count: all.length,
-      children: hits.map((t) => ({ key: x.value + QN_TK + t, label: t })),
-    };
-  };
-  const nearData = near.filter(match).map(node);
-  const otherData = QN_ROAD_PORTS.filter((x, i, a) => a.findIndex((y) => y.value === x.value) === i && !near.some((n) => n.value === x.value) && match(x)).map(node);
-  const picks = qnPicks(v);
-  const checkedKeys = picks.flatMap((p) => (p.terminals.length ? p.terminals.map((t) => p.port + QN_TK + t) : [p.port, ...qnTerminals(p.port).map((t) => p.port + QN_TK + t)]));
-  const expandedKeys = q ? [...expanded, ...[...nearData, ...otherData].filter((n) => termHit({ value: n.key })).map((n) => n.key)] : expanded;
-  const onCheck = (checked, { node: n }) => {
-    const port = String(n.key).split(QN_TK)[0];
-    const ts = qnTerminals(port);
-    const keys = (Array.isArray(checked) ? checked : checked.checked).map(String);
-    const cur = picks.find((p) => p.port === port);
-    const put = (terminals) => set(qnSetPicks(terminals === null ? picks.filter((p) => p.port !== port)
-      : cur ? picks.map((p) => (p.port === port ? { port, terminals } : p)) : [...picks, { port, terminals }]));
-    if (!ts.length) return put(keys.includes(port) ? [] : null);
-    // terminals hidden by the search keep their state
-    const shown = ([...nearData, ...otherData].find((x) => x.key === port)?.children || []).map((c) => c.key);
-    const was = (t) => !!cur && (!cur.terminals.length || cur.terminals.includes(t));
-    const picked = ts.filter((t) => (shown.includes(port + QN_TK + t) ? keys.includes(port + QN_TK + t) : was(t)));
-    put(!picked.length ? null : picked.length === ts.length ? [] : picked);
-  };
-  const title = (n) => n.children ? (
-    <Flex align="center" gap={TOKEN.marginXS} style={{ minWidth: 0 }}>
-      <Typography.Text ellipsis style={{ flex: 1, minWidth: 0 }}>{n.label}{n.dist && <Typography.Text type="secondary"> {n.dist}</Typography.Text>}</Typography.Text>
-      {n.count > 0 && <Typography.Text type="secondary" style={{ flex: 'none' }}>{picks.find((p) => p.port === n.key)?.terminals.length ? `${picks.find((p) => p.port === n.key).terminals.length} of ${n.count}` : `${n.count} terminal${n.count > 1 ? 's' : ''}`}</Typography.Text>}
-    </Flex>
-  ) : n.label;
-  const tree = (data) => (
-    <Tree checkable blockNode selectable={false} treeData={data} checkedKeys={checkedKeys} onCheck={onCheck}
-      expandedKeys={expandedKeys} onExpand={(keys) => setExpanded(keys.map(String))} titleRender={title} />
-  );
   return (
     <Flex vertical gap={TOKEN.margin} style={{ width: 388 }}>
       <QnSection title="Port/Ramp" />
-      {!exp ? <QnRoadPortImport v={v} set={set} /> : <>
-      <Input allowClear prefix={<I.SearchOutlined />} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a city, UN/LOCODE or terminal" />
-      <Flex vertical gap={TOKEN.marginXS} style={{ maxHeight: TOKEN.controlHeightLG * 9, overflowY: 'auto' }}>
-        {nearData.length > 0 && <QnItem label="Nearby ports/ramps" info={`Closest to the ${exp ? 'pickup' : 'delivery'} address.`}>{tree(nearData)}</QnItem>}
-        {!near.length && !q && <Typography.Text type="secondary">Add the {exp ? 'pickup' : 'delivery'} address to see the closest ports and ramps</Typography.Text>}
-        {otherData.length > 0 && <QnItem label={near.length ? 'Other ports/ramps' : 'All ports/ramps'}>{tree(otherData)}</QnItem>}
-        {!nearData.length && !otherData.length && <Typography.Text type="secondary">Nothing found for “{q}”</Typography.Text>}
-      </Flex>
-      </>}
-      {exp && (
+      <QnRoadPortImport v={v} set={set} />
+      {exp ? (
         <QnItem label="Terminal cutoff" extra="(optional)" info="Not earlier than the cargo ready date.">
           <DatePicker showTime={{ format: 'HH:mm', minuteStep: 15 }} format="YYYY-MM-DD HH:mm" value={v.cutoff} onChange={(cutoff) => set({ cutoff })} placeholder="" style={{ width: '100%' }}
             disabledDate={(d) => !!v.date && d.isBefore(v.date, 'day')} />
         </QnItem>
-      )}
-      {!exp && (
+      ) : (
         <QnItem label="Container release date">
           <DatePicker value={v.release} onChange={(release) => set({ release })} format="YYYY-MM-DD" placeholder="" style={{ width: '100%' }} />
         </QnItem>
@@ -9916,56 +9870,96 @@ function qnRoadQuotes(r) {
         { name: 'Storage at carrier yard', unit: 'per day', value: country === 'PL' ? 15 : 45 },
       ];
       const acc = [{ key: 'acc', name: 'Drayage', sections: [{ name: 'Accessorials', rows: boxes.map((b) => ({ name: boxLabel(b.type), items: accItems })) }] }];
-      return { key: `${ti}-${ci}`, carrier: c, terminal: t, port: r.port, km, price: charges[0].total, dp, charges, acc,
+      /* the same charges as a rate sheet: one column per container type, values per container */
+      const rates = { cols: boxes.map((b) => b.type), qty: boxes.map((b) => b.qty),
+        transport: [['Drayage linehaul', line], ['Fuel surcharge (18%)', fuel], [`Terminal gate fee, ${t}`, gate]].map(([name, v]) => ({ name, values: boxes.map(() => v) })),
+        services: [], fees: [{ name: 'Documentation fee', value: 35, note: 'Per order, added once to the quote' }], dp };
+      rates.acc = accItems;
+      return { key: `${ti}-${ci}`, carrier: c, terminal: t, port: r.port, km, price: charges[0].total, dp, charges, acc, rates,
         freeTime: ft ? [{ key: 'ft', name: city, text: [`Detention and demurrage at ${t}: ${ft} free days from container discharge or empty release, then charges of the terminal and the shipping line apply.`] }] : null,
         transit: km < 300 ? 'Same day' : `~ ${Math.ceil(km / 600)} day(s)`, days: km < 300 ? 0 : Math.ceil(km / 600),
         code: `DR${(hashStr(c + t) % 900000 + 100000)}`, bookBy: NOW.startOf('day').add(7 + Math.round(rnd() * 20), 'day') };
     }).sort((a, b) => a.price - b.price),
   }));
 }
+/* Road quote Details, Charges tab: one rate table (charge per container type, total per container),
+   then how the quote price is made: containers × total + per-quote fees = quote total (same number as on the card) */
+function QnRoadCharges({ rates }) {
+  const { Text } = Typography;
+  const money = (v) => (typeof v === 'number' ? `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : v);
+  const rows = [...rates.transport, ...rates.services, ...(rates.dp ? [{ name: 'Drop and pick', values: rates.cols.map(() => 'TBD') }] : [])];
+  const totals = rates.cols.map((_, i) => rows.reduce((n, x) => n + (typeof x.values[i] === 'number' ? x.values[i] : 0), 0));
+  const columns = [
+    { title: 'Charge', dataIndex: 'name' },
+    ...rates.cols.map((c, i) => ({ title: c, key: c + i, width: 120, align: 'right', render: (_, x) => money(x.values[i]) })),
+  ];
+  const lines = [
+    ...rates.cols.map((c, i) => ({ label: `${rates.qty[i]} × ${c}`, note: `${money(totals[i])} per container`, value: totals[i] * rates.qty[i] })),
+    ...rates.fees.map((f) => ({ label: f.name, note: 'Per quote', value: f.value })),
+  ];
+  const total = lines.reduce((n, l) => n + l.value, 0);
+  const line = (l) => (
+    <Flex key={l.label} align="baseline" gap={TOKEN.marginXS}>
+      <Text>{l.label}</Text>
+      <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>{l.note}</Text>
+      <span style={{ flex: 1 }} />
+      <Text>{money(l.value)}</Text>
+    </Flex>
+  );
+  return (
+    <Flex vertical gap={TOKEN.marginSM} style={{ paddingTop: TOKEN.paddingXS }}>
+      <ConfigProvider theme={IN_BLOCK_TABLE}>
+        <Table className="in-block" size="small" pagination={false} rowKey="name" columns={columns} dataSource={rows}
+          summary={() => (
+            <Table.Summary.Row>
+              <Table.Summary.Cell index={0}><Text strong>Total per container</Text></Table.Summary.Cell>
+              {totals.map((t, i) => <Table.Summary.Cell key={i} index={i + 1} align="right"><Text strong>{money(t)}</Text></Table.Summary.Cell>)}
+            </Table.Summary.Row>
+          )} />
+      </ConfigProvider>
+      <Flex vertical gap={TOKEN.marginXS} style={{ background: 'var(--ds-gray-1)', border: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}`, borderRadius: TOKEN.borderRadiusLG, padding: `${TOKEN.paddingSM}px ${TOKEN.padding}px` }}>
+        {lines.map(line)}
+        <Divider style={{ margin: 0 }} />
+        <Flex align="baseline">
+          <Text strong>Quote total</Text>
+          <span style={{ flex: 1 }} />
+          <Text strong style={{ fontSize: TOKEN.fontSizeLG }}>{money(total)}</Text>
+        </Flex>
+      </Flex>
+    </Flex>
+  );
+}
+/* Road quote Details, Accessorials tab: same table as Charges; applied only if they happen, so no totals */
+function QnRoadAcc({ rates }) {
+  const { Text } = Typography;
+  const money = (v) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const columns = [
+    { title: 'Charge', dataIndex: 'name' },
+    { title: 'Unit', dataIndex: 'unit', width: 140, render: (v) => <Text type="secondary">{v}</Text> },
+    ...rates.cols.map((c, i) => ({ title: c, key: c + i, width: 120, align: 'right', render: (_, x) => money(x.value) })),
+  ];
+  return (
+    <Flex vertical gap={TOKEN.marginSM} style={{ paddingTop: TOKEN.paddingXS }}>
+      <ConfigProvider theme={IN_BLOCK_TABLE}>
+        <Table className="in-block" size="small" pagination={false} rowKey="name" columns={columns} dataSource={rates.acc} />
+      </ConfigProvider>
+      <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>Charged only if they apply to the shipment, not included in the quote total.</Text>
+    </Flex>
+  );
+}
 function RoadQuoteCard({ o, r, onSelect }) {
   const { Text } = Typography;
   const { Row, Col } = antd;
   const [tab, setTab] = useState(null);
-  const toggle = (key) => setTab(tab === key ? null : key);
   const exp = r.direction === 'Export';
   const from = exp ? shortPlace(r.address) : o.terminal;
   const to = exp ? o.terminal : shortPlace(r.address);
   const start = exp ? r.date : r.receiving;
   const end = start ? start.add(o.days, 'day') : null;
   const fmt = (d, t) => (d ? d.format(t ? 'D MMM, HH:mm' : 'D MMM') : 'TBD');
-  /* Figma RD / Quote card, Open=Route details: three gray/1 boxes (Route | Schedule | Loading), title + label/value fields */
-  const fld = (label, value) => (
-    <Flex vertical gap={TOKEN.marginXXS} key={label}>
-      <Text type="secondary">{label}</Text>
-      <Text>{value || '—'}</Text>
-    </Flex>
-  );
-  const box = (title, fields) => (
-    <Flex vertical gap={TOKEN.marginXS} style={{ flex: 1, minWidth: 0, background: 'var(--ds-gray-1)', border: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}`, borderRadius: TOKEN.borderRadiusLG, padding: `${TOKEN.paddingSM}px ${TOKEN.padding}px` }}>
-      <Text strong>{title}</Text>
-      {fields}
-    </Flex>
-  );
-  const route = (
-    <Flex gap={TOKEN.marginXS} align="stretch">
-      {box('Route', [
-        fld('From', exp ? r.address : `${o.terminal}, ${shortPlace(o.port || r.port)}`),
-        fld('To', exp ? `${o.terminal}, ${shortPlace(o.port || r.port)}` : r.address),
-        fld('Distance', `${o.km.toLocaleString('en-US')} km`)])}
-      {box('Schedule', [
-        fld(exp ? 'Pickup date' : 'Container release date', exp ? fmt(start) : fmt(r.release)),
-        fld(exp ? 'Terminal cutoff' : 'Delivery date', exp ? fmt(r.cutoff, true) : fmt(start)),
-        fld('Transit time', o.transit)])}
-      {box(exp ? 'Loading' : 'Unloading', [
-        fld(exp ? 'Loading method' : 'Unloading method', r.method),
-        fld('Days at site', r.days ? `${r.days} day(s)` : null)])}
-    </Flex>
-  );
   const tabs = [
-    { key: 'route', label: 'Route details', children: route },
-    { key: 'charges', label: 'Charges', children: <QrTree groups={o.charges} /> },
-    { key: 'acc', label: 'Accessorials/Penalty Charges', children: <QrTree groups={o.acc} open /> },
+    { key: 'charges', label: 'Charges', children: <QnRoadCharges rates={o.rates} /> },
+    { key: 'acc', label: 'Accessorials/Penalty Charges', children: <QnRoadAcc rates={o.rates} /> },
     ...(o.freeTime ? [{ key: 'free', label: 'Free Time', children: <QrFreeTime items={o.freeTime} /> }] : []),
   ];
   return (
@@ -9985,9 +9979,6 @@ function RoadQuoteCard({ o, r, onSelect }) {
             <div className="iq-heads"><span>{from}</span><span /><span>{to}</span></div>
             <div className="iq-time"><b>{fmt(start)}</b><span className="iq-line"><i /><span className="iq-mid"><span className="iq-km">{`${o.km.toLocaleString('en-US')} km`}</span>{o.transit}</span><i /></span><b>{fmt(exp ? start && start.add(o.days, 'day') : end)}</b></div>
           </div>
-          <Button type="link" size="small" className="qr-route-link" aria-expanded={tab === 'route'} onClick={() => toggle('route')}>
-            Route details<ExpandArrow open={tab === 'route'} />
-          </Button>
         </Flex>
         <Flex vertical gap={TOKEN.marginXS} justify="center" className="qr-side">
           <Flex align="center" justify="center" gap={TOKEN.marginXXS}>
@@ -10006,15 +9997,17 @@ function RoadQuoteCard({ o, r, onSelect }) {
 /* ---------- Road: booking a drayage quote (spec 3.1 Provide information, 3.2 Submit information) ----------
    Ocean booking (BN, booking confirmation, arrival notice, vessel schedule, cutoffs) → Locations (CY, CTO) → Cargo & Containers →
    Parties (cargo supplier / receiver, releases and customs) → Additional info → Summary. Services are iteration 2. */
-const RB_STEPS = ['Ocean booking', 'Locations', 'Cargo & Containers', 'Summary']; // Additional info is part of Cargo & Containers, no Parties step
-const RB_STEPS_IMPORT = ['Ocean booking', 'Locations', 'Cargo & Containers', 'Releases and customs', 'Summary'];
+const RB_STEPS = ['Ocean booking', 'Locations', 'Cargo & Containers', 'Cargo supplier', 'Summary']; // Additional info is part of Cargo & Containers
+const RB_STEPS_IMPORT = ['Ocean booking', 'Locations', 'Cargo & Containers', 'Cargo receiver', 'Releases and customs', 'Summary'];
 const RB_HEAD = [
-  ['Ocean booking', 'Add the ocean booking number. Upload the Ocean Booking confirmation to fill in the form from it.'],
+  ['Ocean booking', 'Upload the Ocean Booking confirmation to fill in the form from it, or fill it in manually.'],
   ['CY and CTO locations', 'Where the empty container is picked up and where the full container is delivered. Optional, can be filled in from the documents.'],
   ['Provide cargo and container details', 'Enter your cargo and containers, and add any details or documents that help us handle the shipment.'],
+  ['Cargo supplier information', 'Where we pick up the cargo and when the empty containers should be there. The carrier checks the address.'],
   ['Booking summary', 'Review your shipment details below before submitting your booking.'],
 ];
-const RB_HEAD_IMPORT = [...RB_HEAD.slice(0, 3), ['Releases and customs', 'Who gets the line and customs releases before we pick up the container.'], RB_HEAD[3]];
+const RB_HEAD_IMPORT = [...RB_HEAD.slice(0, 3), ['Cargo receiver information', 'Where we deliver the cargo and when the full containers should be there. The carrier checks the address.'],
+  ['Releases and customs', 'Who gets the line and customs releases before we pick up the container.'], RB_HEAD[4]];
 /* demo of what the system reads from the booking confirmation, the arrival notice and container tracking */
 function rbParsed(r, o) {
   const exp = r.direction === 'Export';
@@ -10025,7 +10018,8 @@ function rbParsed(r, o) {
   const numbers = range(boxes.reduce((n, b) => n + b.qty, 0), (i) => `MSKU73104${52 + i * 7}`);
   return {
     cutoffs: { port: base.add(4, 'day').hour(16).minute(0), docs: base.add(3, 'day').hour(12).minute(0), vgm: base.add(3, 'day').hour(16).minute(0) },
-    cy: [{ name: `${city} Empty Depot`, address: `ul. Załogowa 9, ${city}`, qty: qty + 1, date: base.subtract(2, 'day') }],
+    cy: [{ name: `${city} Empty Depot`, address: `ul. Załogowa 9, ${city}`, qty: Math.ceil((qty + 1) / 2), date: base.subtract(2, 'day') },
+      { name: `${city} Container Terminal Depot`, address: `ul. Kontenerowa 2, ${city}`, qty: Math.floor((qty + 1) / 2), date: null }], // the BC has no release date for this depot
     line: exp ? 'Maersk' : 'MSC',
     cto: [{ name: o.terminal, address: `${o.terminal}, ${city}`, date: base.add(1, 'day') }],
     plan: exp
@@ -10112,11 +10106,13 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
   const steps = exp ? RB_STEPS : RB_STEPS_IMPORT;
   const heads = exp ? RB_HEAD : RB_HEAD_IMPORT;
   const p = useMemo(() => rbParsed(r, o), [o.key]);
-  const [step, setStep] = useState(sel.step || 0); // sel.step: open on a step (demo)
+  const saved = sel.saved; // restored after a page reload
+  const [step, setStep] = useState(saved?.step ?? sel.step ?? 0); // sel.step: open on a step (demo)
   const [form] = Form.useForm();
-  const [file, setFile] = useState(null);       // Ocean Booking confirmation
-  const [notice, setNotice] = useState(null);   // Arrival Notice (Import)
-  const [track, setTrack] = useState(null);     // null | 'found' | 'none'
+  const [entry, setEntry] = useState(saved?.entry || null); // how the booking is added: 'upload' (from the confirmation) | 'manual'
+  const [file, setFile] = useState(saved?.file || null);       // Ocean Booking confirmation
+  const [notice, setNotice] = useState(saved?.notice || null);   // Arrival Notice (Import)
+  const [track, setTrack] = useState(saved?.track || null);     // null | 'found' | 'none'
   const [openCtr, setOpenCtr] = useState([]);  // containers with the route shown
   const [locDrw, setLocDrw] = useState(null);  // { k: 'cy' | 'cto', idx? } — add / edit a location
   const [, rerender] = useState(0);
@@ -10137,10 +10133,19 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
     form.setFieldsValue(patch); rerender((n) => n + 1);
   };
   const upload = (kind, name) => {
-    if (kind === 'file') { setFile(name || `Booking_confirmation_${v.bn || 'MSKU'}.pdf`); form.setFieldValue('useFile', true); fill(['cut', 'loc', 'weight']); }
+    if (kind === 'file') { setFile(name || `Booking_confirmation_${v.bn || 'MSKU'}.pdf`); form.setFieldValue('useFile', true); if (!form.getFieldValue('bn')) form.setFieldValue('bn', '263114725');
+      form.setFieldsValue({ line: p.line, vessel: p.plan[0].vessel }); setUpAt(dayjs()); fill(['cut', 'loc', 'weight']); }
     else { setNotice('Arrival_notice.pdf'); fill(['loc']); }
   };
-  const next = () => form.validateFields().then(() => { setStep(step + 1); rerender((n) => n + 1); }).catch(() => {});
+  const [choiceErr, setChoiceErr] = useState(null);
+  const [upAt, setUpAt] = useState(saved?.upAt || null); // when the confirmation was uploaded
+  const next = () => {
+    if (step === 0 && !entry) { setChoiceErr('Choose how to add the booking'); return; }
+    if (step === 0 && entry === 'upload' && !file) { setChoiceErr('Upload the Ocean Booking confirmation'); return; }
+    form.validateFields().then(() => { setStep(step + 1); rerender((n) => n + 1); }).catch(() => {});
+  };
+  /* keep the drawer as it is, so a reload opens it on the same step with the same answers */
+  useEffect(() => { tabStore.set('skypace.roadBooking', { key: o.key, step, entry, file, notice, track, upAt, values: form.getFieldsValue(true) }); });
   const edit = (i) => <Button type="link" size="small" icon={<I.EditOutlined />} onClick={() => setStep(i)} style={{ paddingInline: 0 }}>Edit</Button>;
   /* company of the cargo supplier / receiver: fills the address and the contact (demo) */
   const pickOrg = (name) => {
@@ -10263,51 +10268,120 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
     return exp ? [wh, ['truck'], ...sea] : [...sea, ['truck'], wh];
   })() : null;
   const content = [
-    /* 0 Ocean booking */
+    /* 0 Ocean booking: first the choice — upload the confirmation (the form is filled from it) or fill in manually */
     <Flex key="ob" vertical gap={TOKEN.marginXS}>
-      <BkBlock split title="Ocean booking">
-        <Row gutter={[TOKEN.marginXS, TOKEN.marginSM]}>
-          <Col span={8}>
-            <Form.Item label="Booking Number" required style={{ marginBottom: 0 }}>
-              <Space.Compact style={{ width: '100%' }}>
-                <Form.Item name="bn" noStyle rules={[{ required: true, message: 'Add the booking number' }]}>
-                  <Input placeholder="e.g. 263114725" onChange={() => setTrack(null)} />
-                </Form.Item>
-                <Button icon={<I.SearchOutlined />} aria-label="Find tracking" onClick={() => form.validateFields(['bn']).then(() => setTrack(/^\d/.test(form.getFieldValue('bn')) ? 'found' : 'none')).catch(() => {})} />
-              </Space.Compact>
-            </Form.Item>
+      {!(entry === 'upload' && file) && <BkBlock split title="How do you want to add the booking?">
+        {/* left: upload the confirmation (main way, the form is filled from it); right: enter it by hand */}
+        <Row gutter={TOKEN.marginXS}>
+          <Col span={12}>
+            <Upload.Dragger maxCount={1} showUploadList={false} accept=".pdf,.eml,.msg,.png,.jpg"
+              beforeUpload={(f) => { setEntry('upload'); upload('file', f.name); setChoiceErr(null); return false; }}
+              style={{ height: '100%', background: entry === 'upload' ? TOKEN.colorPrimaryBg : 'var(--ds-gray-1)', borderColor: entry === 'upload' ? TOKEN.colorPrimary : choiceErr && !entry ? TOKEN.colorError : undefined }}>
+              <Flex vertical align="center" gap={TOKEN.marginXS} style={{ padding: `${TOKEN.paddingSM}px ${TOKEN.padding}px` }}>
+                <I.UploadOutlined style={{ fontSize: TOKEN.fontSizeHeading3, color: TOKEN.colorPrimary }} />
+                <Text strong>Upload your booking confirmation</Text>
+                <Text type="secondary">We read it and fill in this step for you: booking number, depots, terminal, dates and cutoffs. PDF or email (.eml, .msg), up to 10 MB.</Text>
+                <Button color="default" variant="solid" icon={<I.UploadOutlined />}>Choose file</Button>
+                <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>or drop it here</Text>
+              </Flex>
+            </Upload.Dragger>
           </Col>
-          <Col span={16} />
-          <Col span={24}>
-            <Form.Item label="Ocean Booking confirmation" style={{ marginBottom: 0 }}>
-              <RbDocRow title="Ocean Booking confirmation" file={file} accept=".pdf,.png,.jpg" onUpload={(n) => upload('file', n)}
-                onRemove={() => { setFile(null); form.setFieldValue('useFile', false); }} />
-            </Form.Item>
+          <Col span={12}>
+            <Flex vertical align="center" justify="center" gap={TOKEN.marginXS} role="button" tabIndex={0}
+              onClick={() => { setEntry('manual'); setChoiceErr(null); }} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setEntry('manual'), setChoiceErr(null))}
+              style={{ height: '100%', textAlign: 'center', cursor: 'pointer', padding: `${TOKEN.paddingSM}px ${TOKEN.padding}px`, borderRadius: TOKEN.borderRadiusLG, background: entry === 'manual' ? TOKEN.colorPrimaryBg : TOKEN.colorBgContainer,
+                border: `${TOKEN.lineWidth}px ${entry === 'manual' ? 'solid' : 'dashed'} ${entry === 'manual' ? TOKEN.colorPrimary : choiceErr && !entry ? TOKEN.colorError : TOKEN.colorBorder}` }}>
+              <I.EditOutlined style={{ fontSize: TOKEN.fontSizeHeading3, color: TOKEN.colorPrimary }} />
+              <Text strong>Enter it myself</Text>
+              <Text type="secondary">Type the booking number, the cutoffs and the vessel schedule yourself.</Text>
+              <Button>{entry === 'manual' ? 'Selected' : 'Enter manually'}</Button>
+            </Flex>
           </Col>
         </Row>
-        {file && <Form.Item name="useFile" valuePropName="checked" style={{ marginBottom: 0 }}><Checkbox onChange={(e) => e.target.checked && fill(['cut', 'loc', 'weight'])}>Use information from this file to fill in the booking form</Checkbox></Form.Item>}
-      </BkBlock>
-      <BkBlock split title="Vessel schedule">
-        {track === 'found' && <>
-          {plan}
-          <Text strong>Containers</Text>{ctrCards}
-        </>}
-        {track !== 'found' && file && <>
-          {track === 'none' && <Alert type="info" showIcon message="Tracking was not found for this booking number. The transport plan is taken from the Ocean Booking confirmation." />}
-          {plan}
-        </>}
-        {track !== 'found' && !file && <Text type="secondary">{track === 'none' ? 'Tracking was not found for this booking number. Upload the Ocean Booking confirmation to show the transport plan.' : 'Add the booking number and find tracking, or upload the Ocean Booking confirmation.'}</Text>}
-        {!exp && <Row gutter={TOKEN.marginXS}><Col span={8}><Form.Item name="release" label="Container release date" initialValue={r.release} style={{ marginBottom: 0 }}><DatePicker format="D MMM YYYY" style={{ width: '100%' }} /></Form.Item></Col></Row>}
-      </BkBlock>
-      {exp && (
-        <BkBlock split title="Cutoffs">
+        {choiceErr && <Text type="danger">{choiceErr}</Text>}
+      </BkBlock>}
+      {(entry === 'manual' || (entry === 'upload' && file)) && (() => {
+        /* what the BC gave: "From BC" next to the label; a field it could not fill or that needs a look is yellow */
+        const bc = entry === 'upload';
+        const from = bc ? <Tag color="primary" style={{ marginInlineStart: TOKEN.marginXS, marginInlineEnd: 0 }}>From BC</Tag> : null;
+        const lbl = (t, tag) => <span>{t}{tag}</span>;
+        const depots = v.cy || [];
+        const toCheck = 0; // the yellow "to check" marks are off for now
+        const yardKey = 'cy';
+        const depotTable = (
+          <Table size="small" pagination={false} rowKey={(_, i) => i} dataSource={depots.length ? depots : [{}]}
+            columns={[
+              { title: 'Depot', render: (d, _, i) => (bc ? <Flex align="center" gap={TOKEN.marginXS} style={{ minHeight: TOKEN.controlHeight }}><Text>{d.name}</Text>{from && <Tag color="primary" style={{ marginInlineEnd: 0 }}>From BC</Tag>}</Flex>
+                : <Form.Item name={[yardKey, i, 'name']} noStyle><Input placeholder="Depot name" /></Form.Item>) },
+              { title: 'Containers', width: 120, render: (d) => `${d.qty || qty} × ${(boxes[0]?.type || '').replace('`', '′')}` },
+              { title: 'Pickup reference', width: 150, render: () => v.bn || '—' },
+              { title: exp ? 'Earliest release' : 'Return from', width: 210, render: (d, _, i) => (
+                <Flex vertical gap={TOKEN.marginXXS}>
+                  <Form.Item name={[yardKey, i, 'date']} noStyle>
+                    <DatePicker format="ddd D MMM" placeholder="Select date" style={{ width: '100%' }} />
+                  </Form.Item>
+                </Flex>) },
+            ]} />
+        );
+        const terminal = (
           <Row gutter={TOKEN.marginXS}>
-            {[['port', 'Port cutoff'], ['docs', 'Document cutoff'], ['vgm', 'VGM cutoff']].map(([k, l]) => (
-              <Col span={8} key={k}><Form.Item name={['cutoffs', k]} label={l} style={{ marginBottom: 0 }}><DatePicker showTime={{ format: 'HH:mm' }} format="D MMM YYYY, HH:mm" style={{ width: '100%' }} /></Form.Item></Col>
-            ))}
+            <Col span={12}><Form.Item name={['cto', 0, 'name']} label={lbl('Terminal or rail ramp', from)} style={{ marginBottom: 0 }}><Input placeholder="Terminal or rail ramp" /></Form.Item></Col>
+            <Col span={12}>{exp
+              ? <Form.Item name={['cto', 0, 'date']} label={lbl('Earliest receiving date', from)} style={{ marginBottom: 0 }}><DatePicker format="ddd D MMM" style={{ width: '100%' }} /></Form.Item>
+              : <Form.Item name="release" label={lbl('Container release date', from)} initialValue={r.release} style={{ marginBottom: 0 }}><DatePicker format="ddd D MMM" style={{ width: '100%' }} /></Form.Item>}</Col>
           </Row>
-        </BkBlock>
-      )}
+        );
+        const sub = (t, body) => <Flex vertical gap={TOKEN.marginXS}><Text strong>{t}</Text>{body}</Flex>;
+        return (
+          <BkBlock split title="Ocean booking">
+            {bc && <Flex vertical align="flex-start" gap={TOKEN.marginXS}>
+              <Text type="secondary">Filled from your booking confirmation. {toCheck ? `Check the ${toCheck} fields marked yellow, then continue.` : 'Check the fields, then continue.'}</Text>
+              {toCheck > 0 && <Tag color="gold" style={{ marginInlineEnd: 0 }}>{toCheck} to check</Tag>}
+              <div style={{ alignSelf: 'stretch' }}>
+                <RbDocRow title="Booking confirmation" file={file} accept=".pdf,.eml,.msg,.png,.jpg"
+                  onUpload={(name) => upload('file', name)}
+                  onRemove={() => { setEntry(null); setFile(null); setUpAt(null); form.setFieldValue('useFile', false); }} />
+              </div>
+            </Flex>}
+            {sub('Booking', <Row gutter={TOKEN.marginXS}>
+              <Col span={8}>
+                <Form.Item label={lbl('Booking number', from)} required style={{ marginBottom: 0 }}>
+                  <Space.Compact style={{ width: '100%' }}>
+                    <Form.Item name="bn" noStyle rules={[{ required: true, message: 'Add the booking number' }]}><Input placeholder="e.g. 263114725" onChange={() => setTrack(null)} /></Form.Item>
+                    {!bc && <Button icon={<I.SearchOutlined />} aria-label="Find tracking" onClick={() => form.validateFields(['bn']).then(() => setTrack(/^\d/.test(form.getFieldValue('bn')) ? 'found' : 'none')).catch(() => {})} />}
+                  </Space.Compact>
+                </Form.Item>
+              </Col>
+              <Col span={8}><Form.Item name="line" label={lbl('Shipping line', from)} style={{ marginBottom: 0 }}>
+                <Select showSearch allowClear placeholder="Select a shipping line" optionFilterProp="label" options={uniq([...QUOTE_CARRIERS.map((c) => c.name), 'Maersk', 'MSC', 'Hapag-Lloyd', 'CMA CGM']).sort().map((c) => ({ value: c, label: c }))} />
+              </Form.Item></Col>
+              <Col span={8}><Form.Item name="vessel" label={lbl('Vessel', from)} style={{ marginBottom: 0 }}><Input placeholder="Vessel name" /></Form.Item></Col>
+            </Row>)}
+            {!bc && track && (track === 'found' ? <>{plan}<Text strong>Containers</Text>{ctrCards}</>
+              : <Text type="secondary">Tracking was not found for this booking number. Check the number or fill in the fields below.</Text>)}
+            <Divider style={{ margin: 0 }} />
+            {exp ? <>
+              {sub('Empty pickup', depotTable)}
+              <Divider style={{ margin: 0 }} />
+              {sub('Delivery of the loaded containers', terminal)}
+              <Divider style={{ margin: 0 }} />
+              {sub('Cutoffs', <Row gutter={TOKEN.marginXS}>
+                {[['port', 'Port cutoff'], ['docs', 'Document cutoff'], ['vgm', 'VGM cutoff']].map(([k, l]) => (
+                  <Col span={8} key={k}>
+                    <Form.Item name={['cutoffs', k]} label={lbl(l, from)} style={{ marginBottom: 0 }}>
+                      <DatePicker showTime={{ format: 'HH:mm' }} format="ddd D MMM, HH:mm" style={{ width: '100%' }} />
+                    </Form.Item>
+                  </Col>
+                ))}
+              </Row>)}
+            </> : <>
+              {sub('Full pickup', terminal)}
+              <Divider style={{ margin: 0 }} />
+              {sub('Empty return', depotTable)}
+            </>}
+          </BkBlock>
+        );
+      })()}
     </Flex>,
     /* 1 Locations */
     <Flex key="loc" vertical gap={TOKEN.marginXS}>
@@ -10385,68 +10459,6 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
           ))}
         </Flex>
       </BkBlock>
-      {/* Cargo supplier (Export) / receiver (Import), as on the site; the loading method is chosen in the quote */}
-      <BkBlock split title={exp ? 'Cargo supplier information' : 'Cargo receiver information'}>
-        <ConfigProvider theme={{ components: { Form: { labelFontSize: TOKEN.fontSizeSM, labelHeight: TOKEN.controlHeightSM, verticalLabelPadding: `0 0 ${TOKEN.paddingXXS}px` } } }}>
-        <Row gutter={[TOKEN.marginXS, TOKEN.marginXS]}>
-          <Col span={12}>
-            <Flex vertical gap={TOKEN.marginXS} style={{ height: '100%' }}>
-              <BkBlock title="Company" extra={<Checkbox checked={v.partyOrg === 'Skypace'} onChange={(e) => pickOrg(e.target.checked ? 'Skypace' : null)}>Use my organization</Checkbox>}>
-                <Form.Item name="partyOrg" label="Name" rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}>
-                  <Select allowClear showSearch placeholder="Select..." onChange={pickOrg} options={Object.keys(BK_ORGS).map((n) => ({ value: n, label: n }))} />
-                </Form.Item>
-              </BkBlock>
-              <BkBlock title="Address">
-                <Form.Item name={['partyAddr', 'line1']} label="Address line 1" initialValue={r.address ? shortPlace(r.address) : undefined} rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}><Input /></Form.Item>
-                <Form.Item name={['partyAddr', 'line2']} label="Address line 2" style={{ marginBottom: 0 }}><Input /></Form.Item>
-                <Row gutter={[TOKEN.marginXS, TOKEN.marginSM]}>
-                  <Col span={12}><Form.Item name={['partyAddr', 'country']} label="Country" initialValue={r.country || undefined} rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}><Select showSearch placeholder="Select..." options={QN_COUNTRIES} optionFilterProp="label" /></Form.Item></Col>
-                  <Col span={12}><Form.Item name={['partyAddr', 'state']} label="State" style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
-                  <Col span={12}><Form.Item name={['partyAddr', 'city']} label="City" rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
-                  <Col span={12}><Form.Item name={['partyAddr', 'zip']} label="Postal code" rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
-                </Row>
-              </BkBlock>
-              <div style={{ flex: 1 }}><BkBlock title="References">
-                <Form.Item name="partyRef" style={{ marginBottom: 0 }}><Select mode="tags" placeholder="Select..." open={false} suffixIcon={null} /></Form.Item>
-              </BkBlock></div>
-            </Flex>
-          </Col>
-          <Col span={12}>
-            <Flex vertical gap={TOKEN.marginXS} style={{ height: '100%' }}>
-              <BkBlock title="Contact" extra={<Button size="small" icon={<I.ContactsOutlined />} disabled={!v.partyOrg} onClick={() => pickOrg(v.partyOrg)}>Select</Button>}>
-                <Row gutter={[TOKEN.marginXS, TOKEN.marginSM]}>
-                  <Col span={12}><Form.Item name={['partyContact', 'name']} label="Contact person" rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
-                  <Col span={12}><Form.Item name={['partyContact', 'email']} label="Email" style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
-                  <Col span={12}><Form.Item name={['partyContact', 'phone']} label="Phone" style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
-                  <Col span={12}><Form.Item name={['partyContact', 'phone2']} label="Additional phone" style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
-                </Row>
-              </BkBlock>
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}><BkBlock title="Additional details">
-                <Form.Item name="partyNotes" style={{ marginBottom: 0 }}><Input.TextArea rows={5} placeholder="Provide any specific carriage instructions, handling requirements, or other relevant information." /></Form.Item>
-              </BkBlock></div>
-              <BkBlock title="On behalf">
-                <Form.Item name="partyBehalf" initialValue={r.customer || undefined} style={{ marginBottom: 0 }}><Input /></Form.Item>
-              </BkBlock>
-            </Flex>
-          </Col>
-        </Row>
-        </ConfigProvider>
-      </BkBlock>
-      {/* Loading (Export) / unloading (Import) method: chosen in the quote, can be changed here */}
-      <BkBlock split title={exp ? 'Loading details' : 'Unloading details'}>
-        <Form.Item name="method" label={exp ? 'Loading method' : 'Unloading method'} initialValue={r.method || 'Live load'} style={{ marginBottom: 0 }}>
-          <Radio.Group style={{ width: '100%' }} onChange={() => rerender((n) => n + 1)}>
-            <Flex gap={TOKEN.marginXS}>
-              {[['Live load', `The container is ${exp ? 'loaded' : 'unloaded'} while the truck waits on site, within a set time (up to 4 hours).`],
-                ['Drop and pick', `The container is dropped off and picked up later, after ${exp ? 'loading' : 'unloading'} is complete. Price TBD.`]].map(([k, n]) => (
-                <label key={k} className="qr-box" style={{ flex: 1, cursor: 'pointer', ...((v.method || r.method || 'Live load') === k ? { borderColor: TOKEN.colorPrimary } : {}) }}>
-                  <Flex gap={TOKEN.marginXS} align="flex-start"><Radio value={k} /><Flex vertical style={{ flex: 1 }}><Text strong>{k}</Text><Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>{n}</Text></Flex></Flex>
-                </label>
-              ))}
-            </Flex>
-          </Radio.Group>
-        </Form.Item>
-      </BkBlock>
       {/* Additional info (same as FCL), in the same step */}
       <BkBlock split title="References" extra={<Form.Item name="ref" label="Shipment Reference" layout="horizontal" style={{ marginBottom: 0 }}><Input style={{ width: 200 }} /></Form.Item>} />
       <BkBlock split title="Additional information">
@@ -10476,7 +10488,116 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
         </Flex>
       </BkBlock>
     </Flex>,
-    /* 3 Releases and customs — Import only, the last step before the summary (spec: «to refine») */
+    /* 3 Cargo supplier (Export) / receiver (Import): address, contact on site, positioning of the containers */
+    <Flex key="party" vertical gap={TOKEN.marginXS}>
+      <ConfigProvider theme={{ components: { Form: { labelFontSize: TOKEN.fontSizeSM, labelHeight: TOKEN.controlHeightSM, verticalLabelPadding: `0 0 ${TOKEN.paddingXXS}px` } } }}>
+      <BkBlock split title={exp ? 'Cargo supplier address' : 'Cargo receiver address'} extra={<Checkbox checked={v.partyOrg === 'Skypace'} onChange={(e) => pickOrg(e.target.checked ? 'Skypace' : null)}>Use my organization</Checkbox>}>
+        <Row gutter={TOKEN.margin}>
+          <Col span={14}>
+            <Row gutter={[TOKEN.marginXS, TOKEN.marginSM]}>
+              <Col span={24}><Form.Item name="partyOrg" label="Company name" rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}>
+                <Select allowClear showSearch placeholder="Select or type a company" onChange={pickOrg} options={Object.keys(BK_ORGS).map((n) => ({ value: n, label: n }))} />
+              </Form.Item></Col>
+              <Col span={18}><Form.Item name={['partyAddr', 'line1']} label="Street" initialValue={r.address ? shortPlace(r.address) : undefined} rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
+              <Col span={6}><Form.Item name={['partyAddr', 'no']} label="Number" style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
+              <Col span={24}><Form.Item name={['partyAddr', 'line2']} label="Address supplement" style={{ marginBottom: 0 }}><Input placeholder="Building, gate, floor" /></Form.Item></Col>
+              <Col span={8}><Form.Item name={['partyAddr', 'zip']} label="Postal code" style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
+              <Col span={16}><Form.Item name={['partyAddr', 'city']} label="City" rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
+              <Col span={24}><Form.Item name={['partyAddr', 'country']} label="Country" initialValue={r.country || undefined} rules={[{ required: true, message: '' }]} style={{ marginBottom: 0 }}><Select showSearch placeholder="Select..." options={QN_COUNTRIES} optionFilterProp="label" /></Form.Item></Col>
+            </Row>
+          </Col>
+          <Col span={10}>
+            <Flex vertical gap={TOKEN.marginSM} style={{ height: '100%', padding: `${TOKEN.paddingSM}px ${TOKEN.padding}px`, background: 'var(--ds-gray-1)', border: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}`, borderRadius: TOKEN.borderRadiusLG }}>
+              <Flex align="center" justify="space-between" gap={TOKEN.marginXS}>
+                <Text strong>Contact person to confirm {exp ? 'positioning' : 'delivery'}</Text>
+                <Button size="small" icon={<I.ContactsOutlined />} disabled={!v.partyOrg} onClick={() => pickOrg(v.partyOrg)}>Select</Button>
+              </Flex>
+              <Form.Item name={['partyContact', 'name']} label="Name" style={{ marginBottom: 0 }}><Input /></Form.Item>
+              <Form.Item name={['partyContact', 'phone']} label="Phone number" style={{ marginBottom: 0 }}><Input /></Form.Item>
+              <Form.Item name={['partyContact', 'email']} label="Email" style={{ marginBottom: 0 }}><Input /></Form.Item>
+            </Flex>
+          </Col>
+        </Row>
+      </BkBlock>
+      {/* how the site takes the truck; the loading (unloading) method was chosen in the search */}
+      <BkBlock split title="Receiving method" extra={<Text type="secondary">{exp ? 'Loading' : 'Unloading'} method: <Text>{r.method || 'Live load'}</Text></Text>}>
+        <Form.Item name="access" initialValue="appt" style={{ marginBottom: 0 }}>
+          <Radio.Group style={{ width: '100%' }} onChange={() => rerender((n) => n + 1)}>
+            <Flex gap={TOKEN.marginXS}>
+              {[['appt', 'Appointment', 'The truck comes at the agreed time. We book the slot with the contact on site.'],
+                ['fcfs', 'First come, first served', 'The site takes trucks in the order they arrive, within its opening hours.']].map(([k, t, n]) => (
+                <label key={k} className="qr-box" style={{ flex: 1, cursor: 'pointer', ...((v.access || 'appt') === k ? { borderColor: TOKEN.colorPrimary } : {}) }}>
+                  <Flex gap={TOKEN.marginXS} align="flex-start"><Radio value={k} /><Flex vertical style={{ flex: 1 }}><Text strong>{t}</Text><Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>{n}</Text></Flex></Flex>
+                </label>
+              ))}
+            </Flex>
+          </Radio.Group>
+        </Form.Item>
+      </BkBlock>
+      {(() => {
+        /* when the containers should be on site: one date for all or per container, references the same way */
+        const word = exp ? 'positioning' : 'delivery';
+        const refWord = exp ? 'loading' : 'unloading';
+        const multiDate = (v.posMode || 'one') === 'multi';
+        const refMode = v.refMode || 'none';
+        const when = (path, req) => <>
+          <Col span={refMode !== 'none' ? 8 : 12}><Form.Item name={[...path, 'date']} label={`${exp ? 'Positioning' : 'Delivery'} date`} rules={req ? [{ required: true, message: '' }] : undefined} style={{ marginBottom: 0 }}><DatePicker format="ddd D MMM" style={{ width: '100%' }} /></Form.Item></Col>
+          <Col span={refMode !== 'none' ? 8 : 12}><Form.Item name={[...path, 'time']} label={`${exp ? 'Positioning' : 'Delivery'} time`} style={{ marginBottom: 0 }}><TimePicker format="HH:mm" minuteStep={15} placeholder="No preference" style={{ width: '100%' }} /></Form.Item></Col>
+        </>;
+        const ref = (path) => <Col span={8}><Form.Item name={[...path, 'ref']} label={`${refWord[0].toUpperCase()}${refWord.slice(1)} reference`} style={{ marginBottom: 0 }}><Input /></Form.Item></Col>;
+        const cargo = (v.cargo || []).filter(Boolean)[0] || {};
+        return (
+          <BkBlock split title={exp ? 'Empty containers positioning' : 'Full containers delivery'}>
+            <Row gutter={TOKEN.marginXS}>
+              <Col span={12}><Form.Item name="posMode" initialValue="one" label={`How many ${word} dates?`} style={{ marginBottom: 0 }}>
+                <Select onChange={() => rerender((n) => n + 1)} options={[{ value: 'one', label: `One ${word} date for all containers` }, { value: 'multi', label: `Multiple ${word} dates` }]} />
+              </Form.Item></Col>
+              <Col span={12}><Form.Item name="refMode" initialValue="none" label={`How many ${refWord} references?`} style={{ marginBottom: 0 }}>
+                <Select onChange={() => rerender((n) => n + 1)} options={[{ value: 'none', label: `${refWord[0].toUpperCase()}${refWord.slice(1)} reference not needed` }, { value: 'one', label: 'One reference for all containers' }, { value: 'multi', label: 'One reference per container' }]} />
+              </Form.Item></Col>
+            </Row>
+            {(!multiDate || refMode === 'one') && <Row gutter={TOKEN.marginXS}>
+              {!multiDate && when(['pos'], true)}
+              {refMode === 'one' && ref(['pos'])}
+            </Row>}
+            <Text strong>Container {word} details</Text>
+            <Flex vertical gap={TOKEN.marginXS}>
+              {ctrList.map((t, i) => (
+                <div key={i} className="item" style={{ border: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}` }}>
+                  {/* same card as the CY / CTO locations: head, line, columns */}
+                  <div className="item-head">
+                    <span className="list-cell-icon" style={{ alignSelf: 'center' }}><Ic n="container" size={18} /></span>
+                    <div style={{ flex: 1, minWidth: 0 }}><div className="name">{boxLabel(t)}</div><div>Container {i + 1} of {ctrList.length}</div></div>
+                  </div>
+                  <hr />
+                  <div className="item-cols">
+                    <KV k="HS Code" v={cargo.hs || '—'} />
+                    <KV k="Cargo description" v={cargo.desc || BK_HS.find(([c]) => c === cargo.hs)?.[1] || '—'} />
+                    <KV k="Cargo weight" v={(v.weights || [])[i] ? `${Number(v.weights[i]).toLocaleString('en-US')} kg` : '—'} />
+                  </div>
+                  {(multiDate || refMode === 'multi') && <>
+                    <hr />
+                    <Row gutter={TOKEN.marginXS}>
+                      {multiDate && when(['posList', i], true)}
+                      {refMode === 'multi' && ref(['posList', i])}
+                    </Row>
+                  </>}
+                </div>
+              ))}
+            </Flex>
+          </BkBlock>
+        );
+      })()}
+      <BkBlock split title="Additional details">
+        <Row gutter={[TOKEN.marginXS, TOKEN.marginSM]}>
+          <Col span={12}><Form.Item name="partyRef" label="References" style={{ marginBottom: 0 }}><Select mode="tags" placeholder="Add a reference" open={false} suffixIcon={null} /></Form.Item></Col>
+          <Col span={12}><Form.Item name="partyBehalf" label="On behalf of" initialValue={r.customer || undefined} style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
+          <Col span={24}><Form.Item name="partyNotes" label="Instructions for the driver" style={{ marginBottom: 0 }}><Input.TextArea rows={3} placeholder="Provide any specific carriage instructions, handling requirements, or other relevant information." /></Form.Item></Col>
+        </Row>
+      </BkBlock>
+      </ConfigProvider>
+    </Flex>,
+    /* 4 Releases and customs — Import only, the last step before the summary (spec: «to refine») */
     ...(exp ? [] : [<Flex key="rel" vertical gap={TOKEN.marginXS}>
         <BkBlock split title="Who gets the releases?">
           <ConfigProvider theme={{ components: { Form: { labelFontSize: TOKEN.fontSizeSM, labelHeight: TOKEN.controlHeightSM, verticalLabelPadding: `0 0 ${TOKEN.paddingXXS}px` } } }}>
@@ -10546,12 +10667,14 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
       </BkBlock>
       <BkBlock split title={exp ? 'Inland pickup information' : 'Inland delivery information'}>
         <Row gutter={[TOKEN.marginXS, TOKEN.marginXS]}>
-          <Col span={24}>{sumCard(exp ? 'Cargo supplier' : 'Cargo receiver', edit(2), [bkField('Company', v.partyOrg),
-            bkField('Address', [v.partyAddr?.line1, v.partyAddr?.line2, v.partyAddr?.city, v.partyAddr?.state, v.partyAddr?.zip, QN_COUNTRY[v.partyAddr?.country] || v.partyAddr?.country].filter(Boolean).join(', ') || null),
+          <Col span={24}>{sumCard(exp ? 'Cargo supplier' : 'Cargo receiver', edit(3), [bkField('Company', v.partyOrg),
+            bkField('Address', [[v.partyAddr?.line1, v.partyAddr?.no].filter(Boolean).join(' '), v.partyAddr?.line2, v.partyAddr?.city, v.partyAddr?.state, v.partyAddr?.zip, QN_COUNTRY[v.partyAddr?.country] || v.partyAddr?.country].filter(Boolean).join(', ') || null),
             bkField('Contact', [v.partyContact?.name, v.partyContact?.email, v.partyContact?.phone].filter(Boolean).join(', ') || null),
-            bkField(exp ? 'Loading method' : 'Unloading method', v.method || r.method), bkField('References', (v.partyRef || []).join(', ') || null), bkField('On behalf of', v.partyBehalf || r.customer), bkField('Additional details', v.partyNotes)])}</Col>
+            bkField(exp ? 'Loading method' : 'Unloading method', v.method || r.method), bkField('Receiving method', (v.access || 'appt') === 'appt' ? 'Appointment' : 'First come, first served'),
+            bkField(exp ? 'Positioning' : 'Delivery', (v.posMode || 'one') === 'one' ? (v.pos?.date ? `${v.pos.date.format('ddd D MMM')}${v.pos.time ? `, ${v.pos.time.format('HH:mm')}` : ''}, all containers` : null)
+              : ctrList.map((t, i) => { const x = (v.posList || [])[i]; return x?.date ? `#${i + 1} ${x.date.format('D MMM')}` : null; }).filter(Boolean).join(', ') || null), bkField('References', (v.partyRef || []).join(', ') || null), bkField('On behalf of', v.partyBehalf || r.customer), bkField('Additional details', v.partyNotes)])}</Col>
           <Col span={24}>{sumCard('Additional details', edit(2), [bkField('Comment', v.notes)])}</Col>
-          {!exp && <Col span={24}>{sumCard('Releases and customs', edit(3), [
+          {!exp && <Col span={24}>{sumCard('Releases and customs', edit(4), [
             bkField('Who gets the releases?', v.releases === 'me' ? 'My broker or I will send them' : 'Skypace gets them'),
             bkField('Name on the B/L (consignee)', v.blName === 'other' ? 'Another company' : v.party),
             bkField('Customs broker', [v.broker, v.brokerEmail, v.brokerPhone].filter(Boolean).join(', ') || null)])}</Col>}
@@ -10597,7 +10720,7 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
               </Flex>
             </Flex>
             <Form form={form} layout="vertical" onValuesChange={() => rerender((n) => n + 1)}
-              initialValues={{ cargo: [{}], boxes: r.boxes.map((b) => ({ ...b })), weights: [], cy: [], cto: [], party: r.customer && BK_ORGS[r.customer] ? r.customer : undefined }}>
+              initialValues={saved?.values || { cargo: [{}], boxes: r.boxes.map((b) => ({ ...b })), weights: [], cy: [], cto: [], party: r.customer && BK_ORGS[r.customer] ? r.customer : undefined }}>
               {content[step]}
             </Form>
           </Flex>
@@ -10630,10 +10753,11 @@ function RoadResults({ r, stickyTop }) {
   /* one flat list: the terminal is already on each card (route, Route details) and in the filters */
   const shown = all.filter(pass).sort(sort === 'cheapest' ? (a, b) => a.price - b.price : () => 0);
   const n = shown.length;
-  const [booking, setBooking] = useState(null);
+  const [booking, setBooking] = useState(() => { const b = tabStore.get('skypace.roadBooking'); const o = b && all.find((x) => x.key === b.key); return o ? { o, saved: b } : null; });
   const select = (o) => setBooking({ o });
+  const closeBooking = () => { tabStore.set('skypace.roadBooking', null); setBooking(null); };
   const submit = (o, price) => {
-    setBooking(null);
+    closeBooking();
     const exp = r.direction === 'Export';
     QUOTES.unshift({ key: 'q' + Date.now(), origin: exp ? r.address : o.terminal, etd: exp && r.date ? `Pickup ${r.date.format('D MMM')}` : '', dest: exp ? o.terminal : r.address, eta: '',
       equipment: r.boxes.map((b) => `${b.type.replace('`', '’')} × ${b.qty}`).join(', '), cargo: 'Drayage', by: r.customer || 'Bridget Tran', created: dayjs(), offers: 1, saved: true });
@@ -10659,7 +10783,7 @@ function RoadResults({ r, stickyTop }) {
   return (
     <Flex vertical gap={TOKEN.marginXS}>
       {msgCtx}
-      {booking && <RoadBookingDrawer key={booking.o.key} sel={booking} r={r} onClose={() => setBooking(null)} onSubmit={submit} />}
+      {booking && <RoadBookingDrawer key={booking.o.key} sel={booking} r={r} onClose={closeBooking} onSubmit={submit} />}
       <div className="qr-grid">
         {screens.lg ? <div className="qr-filters" style={stickyTop != null ? { top: stickyTop + TOKEN.marginXS } : undefined}>{filters}</div> : <Drawer open={filtersOpen} onClose={() => setFiltersOpen(false)} placement="left" size={320} title="Filters">{filters}</Drawer>}
         <Flex vertical gap={TOKEN.marginSM} style={{ minWidth: 0 }}>
@@ -10681,9 +10805,12 @@ function RoadResults({ r, stickyTop }) {
 }
 
 function QuoteNewRequest({ request, query }) {
-  const [v, setV] = useState(() => ({ ...(request ? qnFromRequest(request) : query ? qnFromQuery(query) : QN_EMPTY), road: QN_ROAD_EMPTY }));
-  const [mode, setMode] = useState('Ocean');
-  const [roadSent, setRoadSent] = useState(null);
+  /* a Road search lives in this tab's session: after a reload the fields, the results and the open booking are back */
+  const savedRoad = request || query ? null : tabStore.get('skypace.roadSearch');
+  const [v, setV] = useState(() => ({ ...(request ? qnFromRequest(request) : query ? qnFromQuery(query) : QN_EMPTY), road: QN_ROAD_EMPTY, ...(savedRoad ? { road: savedRoad.road, pay: savedRoad.pay, cargo: savedRoad.cargo } : {}) }));
+  const [mode, setMode] = useState(savedRoad ? 'Road' : 'Ocean');
+  const [roadSent, setRoadSent] = useState(savedRoad?.sent || null);
+  useEffect(() => { if (!request && !query) tabStore.set('skypace.roadSearch', mode === 'Road' ? { road: v.road, pay: v.pay, cargo: v.cargo, sent: roadSent } : null); }, [mode, v, roadSent]);
   const [msgApi, msgCtx] = message.useMessage();
   const [open, setOpen] = useState(null);
   const [results, setResults] = useState(query || null);
@@ -13195,7 +13322,7 @@ const CT_STATUS = {
   arrived: ['At destination', 'primary'], discharged: ['At destination', 'primary'], delivered: ['Completed', 'green'],
 };
 const ctNum = (owner, serial) => owner + serial + checkDigit(owner + serial);
-const ctMapUrl = (r) => `container-tracking/tracking.html?q=${encodeURIComponent(r.map || r.number)}&embed=1&v=10`;
+const ctMapUrl = (r) => `container-tracking/tracking.html?q=${encodeURIComponent(r.map || r.number)}&embed=1&v=10${r.tab ? `&tab=${r.tab}` : ''}`;
 
 // Numbers the user added: the same demo set as Container Tracking, so the map opens the real record
 const CT_BL = 'COSU6431127850';
@@ -18133,8 +18260,8 @@ const SW_CARGO = [{key:'cargo-1',hs:'870810',description:'Bumpers and automotive
 function CargoDetails({ r }) {
   const v = (x) => (x === '' || x == null ? '—' : x);
   const hs = <Flex gap={TOKEN.marginXXS} align="center">{v(r.hs)}<Tooltip title="Harmonized System code"><I.InfoCircleOutlined style={{ color: TOKEN.colorTextTertiary }} /></Tooltip></Flex>;
-  // three gray boxes (what · how packed · size) on the white expanded row
-  return <Flex vertical gap={TOKEN.marginXS}>
+  // three gray boxes (what, how packed, size) on the white expanded row: same 3 columns, 12/16 padding, thin border
+  return <Flex vertical gap={TOKEN.marginXS} className="cargo-details">
     <DoFields rows={[[['HS code', hs], ['Description', v(r.description)], ['References', v(r.references)]]]} />
     <DoFields rows={[[['Value', r.value != null ? money(Number(r.value)) : '—'], ['Package type', v(r.package)], ['Units', v(r.pcs)]]]} />
     <DoFields rows={[[['Weight, kg', v(r.weight)], ['Volume, cbm', v(r.volume)], ['Marks', v(r.marks)]]]} />
