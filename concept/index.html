@@ -6800,7 +6800,7 @@ function DrContainers({ s }) {
   const [list, setList] = useState(() => drCtrs(s).map((c, k) => {
     const last = [...per].reverse().find((m) => m.done > k);
     return { id: c, number: c.replace(' ', ''), type, seal: k < 2 || s.status !== 'Pending Confirmation' ? `SL-${s.id.slice(-4)}${k + 1}` : '', refs: [x.ref(k)], pkg: 'Pallets', pcs: 24, kg,
-      st: last ? last.ctr : 'Not started', color: last ? (last === per[per.length - 1] ? 'green' : 'blue') : 'default' };
+      st: last ? last.ctr : 'Not started', color: last ? (last === per[per.length - 1] || last.ctr === 'Delivered' ? 'green' : 'blue') : 'default' };
   }));
   const [q, setQ] = useState(''); const [sel, setSel] = useState([]); const [edit, setEdit] = useState(null);
   const shown = list.filter((c) => includesQ(q, c.number, c.seal, c.refs.join(' ')));
@@ -6932,7 +6932,7 @@ function DrConfirmDrawer({ s, onClose, onConfirm }) {
     </Flex>
   );
   const row = (cols) => <Row gutter={[token.marginXS, token.marginXS]}>{cols.filter(Boolean).map((c, i, a) => <Col key={i} xs={24} md={24 / a.length}>{c}</Col>)}</Row>;
-  const item = (label, node, req) => <Form.Item label={label} required={req} style={{ margin: 0 }}>{node}</Form.Item>;
+  const item = (label, node) => <Form.Item label={label} style={{ margin: 0 }}>{node}</Form.Item>;
   const date = (k) => <DatePicker showTime={{ format: 'HH:mm' }} format="DD MMM YYYY, HH:mm" value={v[k]} onChange={set(k)} style={{ width: '100%' }} />;
   const file = (k, label) => <Upload maxCount={1} beforeUpload={(f) => { setV((o) => ({ ...o, files: { ...o.files, [k]: f.name } })); return false; }} onRemove={() => setV((o) => ({ ...o, files: { ...o.files, [k]: null } }))}><Button icon={<I.UploadOutlined />}>Upload {label}</Button></Upload>;
   const yards = [s.yard, 'SSA Empty Depot, Oakland', 'Maher CY, Chicago', 'Pier 300 (empty)'].filter((y, i, a) => a.indexOf(y) === i).map((y) => ({ value: y, label: y }));
@@ -7023,7 +7023,7 @@ function DrConfirmDrawer({ s, onClose, onConfirm }) {
 
             <Section k="booking" title="Ocean booking details">{(open) => open
               ? <Flex vertical gap={token.marginSM}>
-                {row([item('Booking number', <Input value={v.bn} onChange={set('bn')} placeholder="Enter booking number" />, true), item('Ocean carrier', <Select value={v.carrier} onChange={set('carrier')} options={['Maersk', 'MSC', 'Hapag-Lloyd', 'ONE', 'CMA CGM'].map((c) => ({ value: c, label: c }))} />, true), item('Inttra reference (optional)', <Input value={v.inttra} onChange={set('inttra')} />)])}
+                {row([item('Booking number', <Input value={v.bn} onChange={set('bn')} placeholder="Enter booking number" />), item('Ocean carrier', <Select value={v.carrier} onChange={set('carrier')} options={['Maersk', 'MSC', 'Hapag-Lloyd', 'ONE', 'CMA CGM'].map((c) => ({ value: c, label: c }))} />), item('Inttra reference (optional)', <Input value={v.inttra} onChange={set('inttra')} />)])}
                 {row([item('Booking confirmation (optional)', file('bc', 'file')), !exp && item('Arrival notice (optional)', file('an', 'file'))])}
               </Flex>
               : row([v.bn ? cell('Booking number', v.bn) : cell('Booking number', <Button type="link" size="small" icon={<I.PlusOutlined />} style={{ paddingInline: 0, alignSelf: 'flex-start' }} onClick={() => setEditing('booking')}>Add</Button>), cell('Ocean carrier', v.carrier), cell('Inttra reference', v.inttra, true),
@@ -7031,7 +7031,7 @@ function DrConfirmDrawer({ s, onClose, onConfirm }) {
             </Section>
 
             <Section k="schedule" title="Schedule" plain>{(open) => open
-              ? (exp ? row([item('Port cutoff', date('port'), true), item('Document cutoff', date('doc'), true), item('VGM cutoff', date('vgm'), true)]) : row([item('Place of delivery ETA', date('eta'), true)]))
+              ? (exp ? row([item('Port cutoff', date('port')), item('Document cutoff', date('doc')), item('VGM cutoff', date('vgm'))]) : row([item('Place of delivery ETA', date('eta'))]))
               : <Row gutter={[token.marginXS, token.marginXS]}>
                 <Col xs={24} md={15}>{box('Routing', routing(exp
                   ? [['stop', s.site, `Pickup: ${steps[2].when.format('DD MMM, HH:mm')}`], ['truck', `Truck | ${s.boxes}`], ['stop', s.terminal, `Gate in: ${steps[3].when.format('DD MMM, HH:mm')}`],
@@ -7040,19 +7040,19 @@ function DrConfirmDrawer({ s, onClose, onConfirm }) {
                     ['truck', `Truck | ${s.boxes}`], ['stop', s.site, `Delivery: ${steps[4].when.format('DD MMM, HH:mm')}`]]))}</Col>
                 {/* cutoffs are typed in place: date inputs right in the box */}
                 <Col xs={24} md={9}>{box(exp ? 'Cutoffs' : 'Place of delivery', <Flex vertical gap={token.marginXS}>
-                  {(exp ? [['port', 'Port'], ['doc', 'Documentation'], ['vgm', 'VGM']] : [['eta', 'ETA']]).map(([k, l]) => item(l, date(k), true))}
+                  {(exp ? [['port', 'Port'], ['doc', 'Documentation'], ['vgm', 'VGM']] : [['eta', 'ETA']]).map(([k, l]) => item(l, date(k)))}
                 </Flex>)}</Col>
               </Row>}
             </Section>
 
             <Section k="cargo" title="Cargo">{(open) => open
-              ? row([item('Commodity', <Input value={v.commodity} onChange={set('commodity')} />, true), item('Weight', <Input value={v.weight} onChange={set('weight')} />), item('Containers', <Input value={s.boxes} disabled />)])
+              ? row([item('Commodity', <Input value={v.commodity} onChange={set('commodity')} />), item('Weight', <Input value={v.weight} onChange={set('weight')} />), item('Containers', <Input value={s.boxes} disabled />)])
               : row([v.commodity ? cell('Commodity', v.commodity) : add('Add cargo', 'cargo'), cell('Weight', v.weight), cell('Containers', s.boxes)])}
             </Section>
 
             <Section k="inland" title={exp ? 'Inland pickup information' : 'Inland delivery information'}>{(open) => open
               ? <Flex vertical gap={token.marginSM}>
-                {row([item(exp ? 'Pickup location' : 'Delivery location', <Input value={v.site} onChange={set('site')} />, true), item('Address', <Input value={v.siteAddr} onChange={set('siteAddr')} />)])}
+                {row([item(exp ? 'Pickup location' : 'Delivery location', <Input value={v.site} onChange={set('site')} />), item('Address', <Input value={v.siteAddr} onChange={set('siteAddr')} />)])}
                 {row([item(exp ? 'Loading method' : 'Unloading method', <Select value={v.method} onChange={set('method')} options={(exp ? ['Live load', 'Drop and pick'] : ['Live unload', 'Drop and pick']).map((m) => ({ value: m, label: m }))} />), item('Contact person', <Input value={`${x.contact[0]}${x.contact[1] ? `, ${x.contact[1]}` : ''}`} disabled />)])}
               </Flex>
               : <Flex vertical gap={token.paddingSM}>
@@ -7066,10 +7066,10 @@ function DrConfirmDrawer({ s, onClose, onConfirm }) {
               // locations stay in a gray block (there can be several): one row per location, a line between them
               const addLink = (label) => <Button type="link" size="small" icon={<I.PlusOutlined />} style={{ paddingInline: 0, alignSelf: 'flex-start' }} onClick={() => setEditing('locations')}>{label}</Button>;
               const yardRow = (t) => open
-                ? row([item(`${t}: container yard`, <Select value={v.yard || undefined} onChange={set('yard')} options={yards} placeholder="Select container yard" />, true), item('Earliest release', date('release'))])
+                ? row([item(`${t}: container yard`, <Select value={v.yard || undefined} onChange={set('yard')} options={yards} placeholder="Select container yard" />), item('Earliest release', date('release'))])
                 : row([cell(t, v.yard ? <Flex vertical><Text>{v.yard}</Text><Text type="secondary">Container yard</Text></Flex> : addLink('Add container yard')), cell('Earliest release', fmt(v.release))]);
               const termRow = (t) => open
-                ? row([item(`${t}: terminal`, <Select value={v.terminal || undefined} onChange={set('terminal')} options={terminals} placeholder="Select terminal" />, true), item(exp ? 'Earliest receiving' : 'Available for pickup', date('receiving'))])
+                ? row([item(`${t}: terminal`, <Select value={v.terminal || undefined} onChange={set('terminal')} options={terminals} placeholder="Select terminal" />), item(exp ? 'Earliest receiving' : 'Available for pickup', date('receiving'))])
                 : row([cell(t, v.terminal ? <Flex vertical><Text>{v.terminal}</Text><Text type="secondary">Terminal</Text></Flex> : addLink('Add terminal')), cell(exp ? 'Earliest receiving' : 'Available for pickup', fmt(v.receiving))]);
               const [a, b] = exp ? [yardRow('Empty pickup'), termRow('Full return')] : [termRow('Full pickup'), yardRow('Empty return')];
               return <Flex vertical gap={token.paddingSM} style={{ background: 'var(--ds-gray-1)', border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG, padding: `${token.paddingSM}px ${token.padding}px` }}>{a}<Divider style={{ margin: 0 }} />{b}</Flex>;
@@ -7113,7 +7113,7 @@ function DrRequestDrawer({ s, section, onClose }) {
         <Alert type="info" showIcon title={`The partner reviews your request and updates ${s.id}.`} />
         <Segmented block value={mode} onChange={setMode} options={[{ value: 'manual', label: 'Edit manually' }, { value: 'file', label: 'Upload file' }]} />
         {mode === 'manual'
-          ? <Form layout="vertical" component={false}><Form.Item label="What should change" required style={{ margin: 0 }}><Input.TextArea rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder={`For example, a new date or location for ${section.toLowerCase()}`} /></Form.Item></Form>
+          ? <Form layout="vertical" component={false}><Form.Item label="What should change" style={{ margin: 0 }}><Input.TextArea rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder={`For example, a new date or location for ${section.toLowerCase()}`} /></Form.Item></Form>
           : <Upload.Dragger maxCount={1} beforeUpload={(f) => { setFile(f); return false; }} onRemove={() => setFile(null)}>
             <p><I.InboxOutlined style={{ fontSize: token.fontSizeHeading2, color: token.colorPrimary }} /></p>
             <Typography.Paragraph style={{ margin: 0 }}>Drop a booking confirmation or arrival notice</Typography.Paragraph>
@@ -7148,13 +7148,13 @@ function DrayageShipmentPage({ s, section }) {
   }[key];
   return <DrShell s={s} selected={key}><div className="shipment-workspace">{content}</div></DrShell>;
 }
-function drRoute(path) {
+function drRoute(path, customer) {
   const m = path.match(/^\/drayages\/(SP-\d+)(\/.*)?$/);
   const s = m && drById(m[1]);
   if (!s) return null;
   const suffix = m[2] || '/overview';
   const section = DR_ALIAS[suffix] || Object.keys(DR_SUFFIX).find((k) => DR_SUFFIX[k] === suffix) || 'overview';
-  return { navKey: '/drayages', collapsed: true, crumbs: [crumb('Drayages', '/drayages'), crumb(s.id, s.path + '/overview'), crumb(drTitle(s, section) || 'Overview')],
+  return { navKey: '/drayages', collapsed: true, crumbs: [crumb('Drayages', '/drayages'), crumb(s.id, s.path + '/overview'), crumb(drTitle(s, section, customer) || 'Overview')],
     el: <DrayageShipmentPage key={s.id + section} s={s} section={section} /> };
 }
 
@@ -10133,11 +10133,14 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
     form.setFieldsValue(patch); rerender((n) => n + 1);
   };
   const upload = (kind, name) => {
-    if (kind === 'file') { setFile(name || `Booking_confirmation_${v.bn || 'MSKU'}.pdf`); form.setFieldValue('useFile', true); if (!form.getFieldValue('bn')) form.setFieldValue('bn', '263114725');
-      form.setFieldsValue({ line: p.line, vessel: p.plan[0].vessel }); setUpAt(dayjs()); fill(['cut', 'loc', 'weight']); }
+    if (kind === 'file') { const bad = /\.(png|jpe?g)$/i.test(name || ''); setPartial(bad); // demo: a picture is read only in part
+      setFile(name || `Booking_confirmation_${v.bn || 'MSKU'}.pdf`); form.setFieldValue('useFile', true); if (!form.getFieldValue('bn')) form.setFieldValue('bn', '263114725');
+      form.setFieldsValue({ line: p.line, vessel: p.plan[0].vessel }); setUpAt(dayjs()); fill(['cut', 'loc', 'weight']);
+      if (bad) { form.setFieldsValue({ vessel: undefined, ...(exp ? { cutoffs: { port: p.cutoffs.port, docs: null, vgm: null }, cto: p.cto.map((x) => ({ ...x, date: null })) } : { release: null }) }); rerender((n) => n + 1); } }
     else { setNotice('Arrival_notice.pdf'); fill(['loc']); }
   };
   const [choiceErr, setChoiceErr] = useState(null);
+  const [partial, setPartial] = useState(saved?.partial || false); // the confirmation was read only in part
   const [upAt, setUpAt] = useState(saved?.upAt || null); // when the confirmation was uploaded
   const next = () => {
     if (step === 0 && !entry) { setChoiceErr('Choose how to add the booking'); return; }
@@ -10145,7 +10148,7 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
     form.validateFields().then(() => { setStep(step + 1); rerender((n) => n + 1); }).catch(() => {});
   };
   /* keep the drawer as it is, so a reload opens it on the same step with the same answers */
-  useEffect(() => { tabStore.set('skypace.roadBooking', { key: o.key, step, entry, file, notice, track, upAt, values: form.getFieldsValue(true) }); });
+  useEffect(() => { tabStore.set('skypace.roadBooking', { key: o.key, step, entry, file, notice, track, partial, upAt, values: form.getFieldsValue(true) }); });
   const edit = (i) => <Button type="link" size="small" icon={<I.EditOutlined />} onClick={() => setStep(i)} style={{ paddingInline: 0 }}>Edit</Button>;
   /* company of the cargo supplier / receiver: fills the address and the contact (demo) */
   const pickOrg = (name) => {
@@ -10172,14 +10175,8 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
   const tone = (on) => (on ? TOKEN.colorPrimary : TOKEN.colorBorder);
   const line = (on) => <div style={{ flex: 1, height: TOKEN.lineWidth, background: tone(on) }} />;
   const first = stops[0], last = stops[stops.length - 1];
-  const routeField = (l, x, icon) => (
-    <Flex vertical gap={TOKEN.marginXXS} style={{ flex: 1, minWidth: 0 }}>
-      <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>{l}{icon && <I.BellOutlined style={{ marginInlineStart: TOKEN.marginXXS }} />}</Text>
-      {x ? <Text>{x}</Text> : <Tag color="gold" style={{ alignSelf: 'flex-start' }}>TBD</Tag>}
-    </Flex>
-  );
   const plan = (
-    <Flex vertical gap={TOKEN.marginSM} className="qr-box">
+    <Flex vertical gap={TOKEN.marginXS}>
       <Flex align="center" gap={TOKEN.marginXS}>
         <Tag color={done(first.date) ? 'primary' : undefined} style={{ marginInlineEnd: 0 }}>Departure</Tag>
         {legs.map((ic, i) => {
@@ -10204,14 +10201,6 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
       <Flex justify="space-between" gap={TOKEN.margin}>
         <Flex vertical><Text strong style={{ fontSize: TOKEN.fontSizeLG }}>{first.name}</Text><Text type="secondary">ETD <Text>{fmt(first.etd || first.date, true)}</Text></Text></Flex>
         <Flex vertical align="flex-end"><Text strong style={{ fontSize: TOKEN.fontSizeLG }}>{last.name}</Text><Text type="secondary">ETA <Text>{fmt(last.eta || last.date, true)}</Text></Text></Flex>
-      </Flex>
-      <Divider style={{ margin: 0 }} />
-      <Flex gap={TOKEN.margin}>
-        {routeField('Earliest CY Empty Release', v.cy?.[0]?.date && fmt(v.cy[0].date))}
-        {routeField('Earliest CTO Full Drop Date', v.cto?.[0]?.date && fmt(v.cto[0].date))}
-        {exp
-          ? [['port', 'Port Cutoff'], ['vgm', 'VGM Cutoff'], ['docs', 'Doc Cutoff']].map(([k, l]) => <React.Fragment key={k}>{routeField(l, v.cutoffs?.[k] && fmt(v.cutoffs[k], true), true)}</React.Fragment>)
-          : routeField('Container release date', (v.release || r.release) && fmt(v.release || r.release))}
       </Flex>
     </Flex>
   );
@@ -10308,9 +10297,15 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
         /* what the BC gave: "From BC" next to the label; a field it could not fill or that needs a look is yellow */
         const bc = entry === 'upload';
         const from = bc ? <Tag color="primary" style={{ marginInlineStart: TOKEN.marginXS, marginInlineEnd: 0 }}>From BC</Tag> : null;
-        const lbl = (t, tag) => <span>{t}{tag}</span>;
         const depots = v.cy || [];
-        const toCheck = 0; // the yellow "to check" marks are off for now
+        /* fields the file was read without: marked until they are filled in by hand */
+        const lost = bc && partial ? ['vessel', ...(exp ? ['ctoDate', 'docs', 'vgm'] : ['release'])] : [];
+        const value = { vessel: v.vessel, ctoDate: v.cto?.[0]?.date, docs: v.cutoffs?.docs, vgm: v.cutoffs?.vgm, release: v.release };
+        const gone = (k) => lost.includes(k) && !value[k];
+        const noDate = (d) => bc && partial && !d?.date;
+        const left = lost.filter(gone).length + depots.filter(noDate).length;
+        const lbl = (t, tag, k) => <span>{t}{gone(k) ? <Tag color="gold" style={{ marginInlineStart: TOKEN.marginXS, marginInlineEnd: 0 }}>Not found</Tag> : lost.includes(k) ? null : tag}</span>;
+        const warn = (k) => (gone(k) ? 'warning' : undefined);
         const yardKey = 'cy';
         const depotTable = (
           <Table size="small" pagination={false} rowKey={(_, i) => i} dataSource={depots.length ? depots : [{}]}
@@ -10322,7 +10317,7 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
               { title: exp ? 'Earliest release' : 'Return from', width: 210, render: (d, _, i) => (
                 <Flex vertical gap={TOKEN.marginXXS}>
                   <Form.Item name={[yardKey, i, 'date']} noStyle>
-                    <DatePicker format="ddd D MMM" placeholder="Select date" style={{ width: '100%' }} />
+                    <DatePicker format="ddd D MMM" placeholder="Select date" status={noDate(d) ? 'warning' : undefined} style={{ width: '100%' }} />
                   </Form.Item>
                 </Flex>) },
             ]} />
@@ -10331,20 +10326,22 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
           <Row gutter={TOKEN.marginXS}>
             <Col span={12}><Form.Item name={['cto', 0, 'name']} label={lbl('Terminal or rail ramp', from)} style={{ marginBottom: 0 }}><Input placeholder="Terminal or rail ramp" /></Form.Item></Col>
             <Col span={12}>{exp
-              ? <Form.Item name={['cto', 0, 'date']} label={lbl('Earliest receiving date', from)} style={{ marginBottom: 0 }}><DatePicker format="ddd D MMM" style={{ width: '100%' }} /></Form.Item>
-              : <Form.Item name="release" label={lbl('Container release date', from)} initialValue={r.release} style={{ marginBottom: 0 }}><DatePicker format="ddd D MMM" style={{ width: '100%' }} /></Form.Item>}</Col>
+              ? <Form.Item name={['cto', 0, 'date']} label={lbl('Earliest receiving date', from, 'ctoDate')} validateStatus={warn('ctoDate')} style={{ marginBottom: 0 }}><DatePicker format="ddd D MMM" style={{ width: '100%' }} /></Form.Item>
+              : <Form.Item name="release" label={lbl('Container release date', from, 'release')} validateStatus={warn('release')} initialValue={r.release} style={{ marginBottom: 0 }}><DatePicker format="ddd D MMM" style={{ width: '100%' }} /></Form.Item>}</Col>
           </Row>
         );
         const sub = (t, body) => <Flex vertical gap={TOKEN.marginXS}><Text strong>{t}</Text>{body}</Flex>;
         return (
           <BkBlock split title="Ocean booking">
             {bc && <Flex vertical align="flex-start" gap={TOKEN.marginXS}>
-              <Text type="secondary">Filled from your booking confirmation. {toCheck ? `Check the ${toCheck} fields marked yellow, then continue.` : 'Check the fields, then continue.'}</Text>
-              {toCheck > 0 && <Tag color="gold" style={{ marginInlineEnd: 0 }}>{toCheck} to check</Tag>}
+              {left > 0
+                ? <Alert type="warning" showIcon style={{ alignSelf: 'stretch' }} title={`We couldn't read ${left} ${left === 1 ? 'field' : 'fields'} in this file`}
+                    description="Fill in the highlighted fields, or upload a clearer file. You can also continue and add them later." />
+                : <Text type="secondary">Filled from your booking confirmation. Check the fields, then continue.</Text>}
               <div style={{ alignSelf: 'stretch' }}>
                 <RbDocRow title="Booking confirmation" file={file} accept=".pdf,.eml,.msg,.png,.jpg"
                   onUpload={(name) => upload('file', name)}
-                  onRemove={() => { setEntry(null); setFile(null); setUpAt(null); form.setFieldValue('useFile', false); }} />
+                  onRemove={() => { setEntry(null); setFile(null); setPartial(false); setUpAt(null); form.setFieldValue('useFile', false); }} />
               </div>
             </Flex>}
             {sub('Booking', <Row gutter={TOKEN.marginXS}>
@@ -10359,10 +10356,9 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
               <Col span={8}><Form.Item name="line" label={lbl('Shipping line', from)} style={{ marginBottom: 0 }}>
                 <Select showSearch allowClear placeholder="Select a shipping line" optionFilterProp="label" options={uniq([...QUOTE_CARRIERS.map((c) => c.name), 'Maersk', 'MSC', 'Hapag-Lloyd', 'CMA CGM']).sort().map((c) => ({ value: c, label: c }))} />
               </Form.Item></Col>
-              <Col span={8}><Form.Item name="vessel" label={lbl('Vessel', from)} style={{ marginBottom: 0 }}><Input placeholder="Vessel name" /></Form.Item></Col>
+              <Col span={8}><Form.Item name="vessel" label={lbl('Vessel', from, 'vessel')} validateStatus={warn('vessel')} style={{ marginBottom: 0 }}><Input placeholder="Vessel name" /></Form.Item></Col>
             </Row>)}
-            {!bc && track && (track === 'found' ? <>{plan}<Text strong>Containers</Text>{ctrCards}</>
-              : <Text type="secondary">Tracking was not found for this booking number. Check the number or fill in the fields below.</Text>)}
+            {!bc && track === 'none' && <Text type="secondary">Tracking was not found for this booking number. Check the number or fill in the fields below.</Text>}
             <Divider style={{ margin: 0 }} />
             {exp ? <>
               {sub('Empty pickup', depotTable)}
@@ -10372,7 +10368,7 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
               {sub('Cutoffs', <Row gutter={TOKEN.marginXS}>
                 {[['port', 'Port cutoff'], ['docs', 'Document cutoff'], ['vgm', 'VGM cutoff']].map(([k, l]) => (
                   <Col span={8} key={k}>
-                    <Form.Item name={['cutoffs', k]} label={lbl(l, from)} style={{ marginBottom: 0 }}>
+                    <Form.Item name={['cutoffs', k]} label={lbl(l, from, k)} validateStatus={warn(k)} style={{ marginBottom: 0 }}>
                       <DatePicker showTime={{ format: 'HH:mm' }} format="ddd D MMM, HH:mm" style={{ width: '100%' }} />
                     </Form.Item>
                   </Col>
@@ -10386,6 +10382,10 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
           </BkBlock>
         );
       })()}
+      {/* tracking: after the confirmation is uploaded, or once the booking number typed by hand is found */}
+      {((entry === 'upload' && file) || (entry === 'manual' && track === 'found')) && (
+        <BkBlock split title="Vessel schedule">{plan}<Text strong>Containers</Text>{ctrCards}</BkBlock>
+      )}
     </Flex>,
     /* 1 Locations */
     <Flex key="loc" vertical gap={TOKEN.marginXS}>
@@ -18820,8 +18820,8 @@ function ShipmentWorkspace({section,tab}) {
   return <ShipmentShell selected={selected} tracker={section==='tracker'} head={section==='invoice'?invoiceHead(tab):undefined} back={()=>go('/shipments')}><div className="shipment-workspace">{content}</div></ShipmentShell>;
 }
 
-function resolvePage(path, query) {
-  const dray = drRoute(path); if (dray) return dray;
+function resolvePage(path, query, role) {
+  const dray = drRoute(path, role === 'customer'); if (dray) return dray;
   const oceanPlanningPath=SHIPMENT_PATH+'/transportation/ocean-booking/planning-tracking';
   if(path===SHIPMENT_PATH||path===SHIPMENT_PATH+'/transportation/planning-tracking'||path===SHIPMENT_PATH+'/transportation/ocean-booking/planning'||path===SHIPMENT_PATH+'/transportation/ocean-booking/tracker') return resolvePage(oceanPlanningPath,query);
   // QA shipment URLs are accepted locally and open this prototype's shipment context.
@@ -19373,8 +19373,10 @@ function App() {
     addEventListener('hashchange', onHash);
     return () => removeEventListener('hashchange', onHash);
   }, []);
-  const page = resolvePage(route.path, route.query);
-  useEffect(() => { document.title = `${page.crumbs[page.crumbs.length - 1].title} - Skypace`; }, [route.path]);
+  // prototype-only: who is looking at the shipment (Operator / Customer) and the customer's service type
+  const [view, setView] = useState(() => ({ role: 'operator', svc: 'cy', stage: 'screen', events: 'panel', ...store.get('skypace.view', {}) }));
+  const page = resolvePage(route.path, route.query, view.role);
+  useEffect(() => { document.title = `${page.crumbs[page.crumbs.length - 1].title} - Skypace`; }, [route.path, view.role]);
   // menu open/closed is remembered separately for shipment pages (rail by default) and the rest (full menu)
   const [navPref, setNavPref] = useState(() => store.get('skypace.nav', {}));
   const navKind = page.collapsed ? 'shipment' : 'global';
@@ -19388,8 +19390,6 @@ function App() {
   const shell = useMemo(() => ({ palette: () => setPalette(true), help: () => setHelp(true), side: (node) => setSide(node) }), []);
   const toggleRef = useRef(toggleNav); toggleRef.current = toggleNav;
   useShellKeys({ palette: shell.palette, help: shell.help, toggleNav: useCallback(() => toggleRef.current(), []) });
-  // prototype-only: who is looking at the shipment (Operator / Customer) and the customer's service type
-  const [view, setView] = useState(() => ({ role: 'operator', svc: 'cy', stage: 'screen', events: 'panel', ...store.get('skypace.view', {}) }));
   const viewCtx = useMemo(() => ({ ...view, set: (o) => setView((v) => { const n = { ...v, ...o }; store.set('skypace.view', n); return n; }) }), [view]);
   return (
     <ViewCtx.Provider value={viewCtx}>
