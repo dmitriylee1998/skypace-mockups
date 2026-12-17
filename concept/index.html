@@ -2041,7 +2041,7 @@
 </style>
 <script src="design-system/theme.js?v=concept2"></script>
 <link rel="stylesheet" href="design-system/system.css?v=20261215" />
-<link rel="stylesheet" href="design-system/concept.css?v=181" />
+<link rel="stylesheet" href="design-system/concept.css?v=186" />
 </head>
 <body>
 <div id="root"></div>
@@ -2534,7 +2534,8 @@ const SHIPMENT_ACTIONS = [
   { type: 'divider' },
   { key: 'cancel', icon: <I.StopOutlined />, label: 'Cancel shipment', danger: true },
 ];
-const ShipmentActions = () => <Dropdown trigger={['click']} placement="bottomRight" menu={{ items: SHIPMENT_ACTIONS }}>
+// items — a page's own list instead of the shipment one (a drayage: Confirm / Cancel), onClick — their handler
+const ShipmentActions = ({ items = SHIPMENT_ACTIONS, onClick }) => <Dropdown trigger={['click']} placement="bottomRight" menu={{ items, onClick }}>
   <Tooltip title="Shipment actions"><Button icon={<I.EllipsisOutlined />} aria-label="Shipment actions" /></Tooltip>
 </Dropdown>;
 // concept: every shipment page opens with its title (the selected side-menu item), as on Shipment Overview
@@ -2671,7 +2672,7 @@ const JOURNEY_NOW = {
 // one name = one color: moving — blue, finished (Gated in / Delivered / Returned) — green, the rest — primary
 const journeyTone = (name) => (/^(In transit|Transshipment)/.test(name) ? 'blue' : /^(Gated in|Delivered|Returned)/.test(name) ? 'green' : 'primary');
 // A: tag and place on the left, the container count as a figure on the right, the date in a footer row under a line
-function JourneyViewA({ state, onFull }) {
+function JourneyViewA({ state, onFull, total = TOTAL_CONTAINERS }) {
   const { token } = antd.theme.useToken();
   const [name, sub, n, dateLabel, date] = state;
   const [day, time] = date ? date.split(', ') : [];
@@ -2686,7 +2687,7 @@ function JourneyViewA({ state, onFull }) {
         <Flex vertical align="flex-end" style={{ flex: 'none' }}>
           <Typography.Text style={{ whiteSpace: 'nowrap', lineHeight: token.lineHeightHeading4 }}>
             <Typography.Text strong style={{ fontSize: token.fontSizeHeading4 }}>{n}</Typography.Text>
-            {n < TOTAL_CONTAINERS && <Typography.Text type="secondary"> of {TOTAL_CONTAINERS}</Typography.Text>}
+            {n < total && <Typography.Text type="secondary"> of {total}</Typography.Text>}
           </Typography.Text>
           <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>containers</Typography.Text>
         </Flex>
@@ -3556,15 +3557,17 @@ function PlanningUpdateButton() {
   );
 }
 // Empty pickup (first, off the route: hollow marker, dashed line to the first truck) and Empty returned (last) — both services, as in Figma `PL / Empty pickup` / `PL / Empty returned`
-function PlanningRoute({ st, act }) {
+// route — a ready list of stops ({ stops, reached, open }) for pages with their own data (drayage); body items may carry a node
+function PlanningRoute({ st, act, route }) {
   const { token } = antd.theme.useToken();
   const door = st.svc === 'door';
   const edit = !st.customer;
+  const updateTransport = () => act.drawer({ type: 'manual' });
+  const own = route || (() => {
   const o = legState(st, 'origin'), m = legState(st, 'main'), d = legState(st, 'dest');
   const reached = { origin: o !== 'ns', pol: o === 'done' || m !== 'ns', ts: m !== 'ns', dest: d !== 'ns' || m === 'done', shipper: o !== 'ns', receiver: d !== 'ns', emptyPick: o !== 'ns', emptyRet: d === 'done' };
   const tag = (leg, s) => ROUTE_STOP_TAG[leg][s] && <Tag color={s === 'done' ? 'green' : 'blue'} variant="outlined" style={{ marginInlineEnd: 0 }}>{ROUTE_STOP_TAG[leg][s]}</Tag>;
   const sectionDoneN = (leg) => `${sectionDone(st, leg)} of ${TOTAL_CONTAINERS}`;
-  const updateTransport = () => act.drawer({ type: 'manual' });
   const stops = [
     { key: 'emptyPick', side: true, name: 'Empty pickup', sub: [`${sectionDoneN('origin')} gated out, Earliest release 02 Jun, 18:00`], body: [{ key: 'yards', title: 'Container yards', group: ['origin', 'cy'] }] },
     { transport: 'Truck', icon: 'truck', unnamed: true },
@@ -3606,8 +3609,11 @@ function PlanningRoute({ st, act }) {
     { key: 'emptyRet', name: 'Empty returned', sub: [`${sectionDoneN('dest')} gated in, cutoff 02 Jun, 18:00`], body: [{ key: 'yards', title: 'Container yards', group: ['dest', 'cy'] }] },
   ].filter(Boolean);
   const initOpen = { emptyPick: st.open.origin, emptyRet: st.open.dest, shipper: st.open.origin, origin: st.open.origin, pol: st.stopsOpen, ts: st.stopsOpen, dest: st.open.dest, receiver: st.open.dest };
+  return { stops, reached, open: initOpen };
+  })();
+  const { stops, reached } = own; const initOpen = own.open;
   const [open, setOpen] = useState(initOpen);
-  useEffect(() => setOpen(initOpen), [st.open.origin, st.open.dest, st.stopsOpen]);
+  useEffect(() => { if (!route) setOpen(initOpen); }, [st.open && st.open.origin, st.open && st.open.dest, st.stopsOpen]);
   const STOP_OFFSET = token.paddingLG; // dot sits on the stop title line
   // one progress line on the main route (solid), side points joined by dashed segments (straight, or an elbow for the branch variant)
   const routeRef = useRef(null);
@@ -3673,6 +3679,8 @@ function PlanningRoute({ st, act }) {
       if (ms.door) {
         const cfg = DOOR_LOCS[ms.door];
         content = <><Typography.Text strong>{cfg.title}</Typography.Text><DoorLocations section={ms.door} st={st} bare details={<DoorDetails dest={ms.door === 'dest'} />} /></>;
+      } else if (ms.node) {
+        content = <>{msTitle}{ms.node}</>;
       } else if (ms.group) {
         content = <>{msTitle}<LocGroup section={ms.group[0]} group={ms.group[1]} st={st} act={act} bare /></>;
       } else {
@@ -6141,27 +6149,53 @@ const drStepIcon = (state, token) => (state === 'done'
   : state === 'progress' ? <I.LoadingOutlined style={{ color: token.colorPrimary, fontSize: token.fontSizeLG }} />
     : <span style={{ width: token.fontSizeLG, height: token.fontSizeLG, flex: 'none', borderRadius: '50%', border: `${token.lineWidthBold}px solid ${token.colorBorder}` }} />);
 
-/* ---------- shell: shipment header + drayage menu ---------- */
-const drSide = (s) => {
+/* ---------- per shipment: name and location details (spec 5.2, 5.8) ---------- */
+// refs / methods: one per container; when every container has the same value it is one field under the location details,
+// otherwise a column in the container table. window: fcfs | appt | live — the info icons next to Arrival / Pickup.
+const DR_EXTRA = {
+  'SP-005566': { name: 'Riverside furniture, December', refs: ['PO-55661', 'PO-55661', 'PO-55662'], methods: [['Live unload', 'Dock'], ['Live unload', 'Dock'], ['Drop and pick', 'Ground level']], window: 'appt', hours: 'Mon–Fri, 07:00–17:00', contact: ['Bridget Tran', '+1 512 516 8177'], onBehalf: 'Northwind Polymers', delay: 2 },
+  'SP-005565': { name: 'Fresno dried fruit to Oakland', window: 'fcfs', contact: ['Luis Ortega', '+1 559 233 4410'], onBehalf: 'Fresno Packing Co', por: { name: 'Fresno, US', kind: 'Road' } },
+  'SP-005564': { name: 'Joliet steel fittings, rail', refs: ['MX-7781', 'MX-7781', 'MX-7782', 'MX-7783'], window: 'live', loadTime: '2 hours', hours: 'Mon–Sat, 06:00–22:00', contact: ['Anna Kowalski', '+1 815 744 2290'], por: { name: 'Chicago, US', kind: 'Rail' } },
+  'SP-005563': { name: 'Amber goods to Edison', window: 'fcfs', contact: ['Jonas Petrauskas', '+1 732 225 6031'], onBehalf: 'Baltic Amber Trade', delay: 1 },
+  'SP-005562': { name: 'Nordic textiles, Atlanta', window: 'appt', hours: 'Mon–Fri, 08:00–16:00', contact: ['Erik Lund', '+1 404 699 1820'] },
+  'SP-005561': { name: 'Battery modules to Fontana', methods: [['Drop and pick', 'Dock'], ['Live unload', 'Dock']], window: 'appt', hours: '24/7', contact: ['Grace Kim', '+1 909 427 5520'], onBehalf: 'Tesla Inc' },
+  'SP-005558': { name: 'Kent lumber to Seattle', window: 'live', loadTime: '90 minutes', contact: ['Tom Becker', '+1 253 872 0091'], por: { name: 'Seattle, US', kind: 'Sea' } },
+};
+const drx = (s) => {
+  const x = DR_EXTRA[s.id] || {}; const exp = s.dir === 'Export';
+  return { name: s.id, refs: [], methods: [], contact: ['—', ''], loadTime: '2 hours', ...x,
+    ref: (k) => (x.refs || [])[k] || `PO-${s.id.slice(-4)}1`, method: (k) => ((x.methods || [])[k] || [exp ? 'Live load' : 'Live unload', 'Dock']) };
+};
+// Partner.user = Operator, Customer.user = Customer (the Operator / Customer switch in «Figma screens»)
+const DrCtx = React.createContext({ customer: false, confirm: () => {}, request: () => {} });
+const useDr = () => React.useContext(DrCtx);
+
+/* ---------- shell: shipment header + drayage menu (spec 5, general structure) ---------- */
+const drSide = (s, customer) => {
   const exp = s.dir === 'Export';
   return [
     { key: 'overview', icon: <Ic n="truck" size={16} />, label: 'Overview' },
     { key: 'action', icon: <I.CompassOutlined />, label: 'Action center', children: [{ key: 'tasks', label: 'Tasks' }, { key: 'notifications', label: 'Notifications' }] },
-    { key: 'details', icon: <Ic n="container" size={16} />, label: 'Details', children: [{ key: 'location', label: exp ? 'Pickup location' : 'Delivery location' }, { key: 'cargo', label: 'Cargo' }, { key: 'containers', label: 'Containers' }, { key: 'documents', label: 'Documents' }] },
-    { key: 'transport', icon: <I.GlobalOutlined />, label: 'Transportation', children: [{ key: 'locations', label: 'Locations' }, { key: 'inland', label: exp ? 'Export inland pickup' : 'Import inland delivery' }] },
-    { key: 'ops', icon: <I.ControlOutlined />, label: 'Operations', children: [{ key: 'services', label: 'Services' }] },
-    { key: 'acc', icon: <I.DollarCircleOutlined />, label: 'Accounting', children: [{ key: 'charges', label: 'Cost tracking' }, { key: 'billing', label: 'Billing' }] },
+    { key: 'details', icon: <Ic n="container" size={16} />, label: 'Details', children: [{ key: 'location', label: exp ? 'Pickup location' : 'Delivery location' }, { key: 'parties', label: 'Shipping parties' }, { key: 'cargo', label: 'Cargo' }, { key: 'containers', label: 'Containers' }, { key: 'documents', label: 'Documents' }] },
+    // Dispatches and Ocean information — only the partner; Transportation — only the customer (both show the route and ocean part)
+    !customer && { key: 'dispatches', icon: <I.FileTextOutlined />, label: 'Dispatches' },
+    { key: 'transport', icon: <I.GlobalOutlined />, label: customer ? 'Transportation' : 'Ocean information' },
+    { key: 'services', icon: <I.ControlOutlined />, label: 'Services' },
+    { key: 'charges', icon: <I.DollarCircleOutlined />, label: 'Cost tracking' },
     { key: 'people', icon: <I.TeamOutlined />, label: 'People' },
     { key: 'settings', icon: <I.SettingOutlined />, label: 'Settings' },
-  ];
+  ].filter(Boolean);
 };
-const DR_PARENT = { tasks: 'action', notifications: 'action', location: 'details', cargo: 'details', containers: 'details', documents: 'details', locations: 'transport', inland: 'transport', services: 'ops', charges: 'acc', billing: 'acc' };
-const DR_SUFFIX = { overview: '/overview', tasks: '/action-center/tasks', notifications: '/action-center/notifications', location: '/location', cargo: '/cargo', containers: '/containers', documents: '/documents',
-  locations: '/transportation/locations', inland: '/transportation/inland', services: '/additional-services', charges: '/charges', billing: '/billing', people: '/people', settings: '/settings' };
-const drTitle = (s, key) => (key === 'overview' ? 'Overview' : drSide(s).flatMap((i) => i.children || [i]).find((i) => i.key === key)?.label);
+const DR_PARENT = { tasks: 'action', notifications: 'action', location: 'details', parties: 'details', cargo: 'details', containers: 'details', documents: 'details' };
+const DR_SUFFIX = { overview: '/overview', tasks: '/action-center/tasks', notifications: '/action-center/notifications', location: '/location', parties: '/shipping-parties', cargo: '/cargo', containers: '/containers', documents: '/documents',
+  dispatches: '/dispatches', transport: '/transportation', services: '/additional-services', charges: '/charges', people: '/people', settings: '/settings' };
+const DR_ALIAS = { '/transportation/locations': 'transport', '/transportation/inland': 'transport', '/billing': 'charges' };
+const drTitle = (s, key, customer) => (key === 'overview' ? 'Overview' : drSide(s, customer).flatMap((i) => i.children || [i]).find((i) => i.key === key)?.label);
 
+// spec 5.2: name, status, port / ramp, pickup / delivery location, dates, container type and quantity, customer (partners only)
 function DrHeader({ s }) {
   const { Text } = Typography;
+  const { customer, confirm } = useDr();
   const sm = { fontSize: TOKEN.fontSizeSM };
   const steps = drSteps(s);
   const first = steps[s.dir === 'Export' ? 1 : 3]; const last = steps[steps.length - 1];
@@ -6171,21 +6205,24 @@ function DrHeader({ s }) {
       <Tooltip title={tip}><Text type="secondary" ellipsis style={sm}>{text}</Text></Tooltip>
     </Flex>
   );
-  const [a, b] = s.dir === 'Export' ? [[s.site, s.siteCity, 'warehouse'], [s.terminal, s.terminalCity, 'port']] : [[s.terminal, s.terminalCity, 'port'], [s.site, s.siteCity, 'warehouse']];
+  const [a, b] = s.dir === 'Export' ? [[s.site, s.siteCity, 'warehouse', 'Pickup location'], [s.terminal, s.terminalCity, 'port', 'Port / ramp']] : [[s.terminal, s.terminalCity, 'port', 'Port / ramp'], [s.site, s.siteCity, 'warehouse', 'Delivery location']];
   return (
     <div className="page-header">
       <PanelHead crumbs={[{ title: 'Drayages', to: '/drayages' }, { title: s.id }]} extra={<Flex align="center" gap={TOKEN.marginLG} style={{ minWidth: 0 }}>
         <Flex className="ph-meta" align="center" gap={TOKEN.marginLG} wrap justify="flex-end">
           <Flex align="center" gap={TOKEN.marginXS}>
-            {meta(<Ic n={a[2]} size={14} />, `${a[0]}, ${a[1]}`)}
+            {meta(<Ic n={a[2]} size={14} />, a[0], `${a[3]}: ${a[0]}, ${a[1]}`)}
             <ChevronIcon dir="right" style={{ fontSize: TOKEN.fontSizeSM, color: TOKEN.colorTextTertiary }} />
-            {meta(<Ic n={b[2]} size={14} />, `${b[0]}, ${b[1]}`)}
+            {meta(<Ic n={b[2]} size={14} />, b[0], `${b[3]}: ${b[0]}, ${b[1]}`)}
           </Flex>
           {meta(<I.CalendarOutlined />, `${first.when.format('D MMM')} – ${last.when.format('D MMM')}`, 'Planned drayage window')}
-          {meta(<Ic n="ship" size={14} />, `${s.vessel}, voyage ${s.voyage}`, `Ocean booking ${s.bn}, ${s.carrier}`)}
-          {meta(<I.TeamOutlined />, s.customer, `Ops: ${s.ops}`)}
+          {meta(<Ic n="container" size={14} />, s.boxes, 'Container type and quantity')}
+          {!customer && meta(<I.TeamOutlined />, s.customer, `Customer, ops: ${s.ops}`)}
         </Flex>
-        <ShipmentActions />
+        {/* drayage actions: Confirm (partner, while pending) and Cancel */}
+        <ShipmentActions items={[!customer && s.status === 'Pending Confirmation' && { key: 'confirm', icon: <I.CheckCircleOutlined />, label: 'Confirm shipment' },
+          { key: 'cancel', icon: <I.StopOutlined />, label: 'Cancel shipment', danger: true }].filter(Boolean)}
+          onClick={({ key }) => (key === 'confirm' ? confirm() : Modal.confirm({ title: `Cancel ${s.id}?`, okText: 'Cancel shipment', cancelText: 'Keep', okButtonProps: { danger: true }, onOk: () => message.success(`${s.id} cancelled`) }))} />
       </Flex>}>
         <Tag color={DR_STATUS_COLOR[s.status]} variant="outlined" style={{ marginInline: `${TOKEN.marginXS}px 0` }}>{s.status}</Tag>
       </PanelHead>
@@ -6193,10 +6230,15 @@ function DrHeader({ s }) {
   );
 }
 function DrShell({ s, selected, children }) {
-  const items = drSide(s);
+  const customer = React.useContext(ViewCtx).role === 'customer';
+  const items = drSide(s, customer);
   const [openKeys, setOpenKeys] = useState(() => [DR_PARENT[selected]].filter(Boolean));
+  const [confirming, setConfirming] = useState(false);
+  const [req, setReq] = useState(null);
+  const [, bump] = useState(0);
+  const ctx = useMemo(() => ({ customer, confirm: () => setConfirming(true), request: setReq }), [customer]);
   return (
-    <>
+    <DrCtx.Provider value={ctx}>
       <DrHeader s={s} />
       <div className="columns">
         <aside className="side">
@@ -6205,13 +6247,15 @@ function DrShell({ s, selected, children }) {
         </aside>
         <div className="content-wrap dr-content"><div className="cn-wrap">
           <Flex vertical className="do-head-concept shipment-title-row">
-            <Flex align="center"><Typography.Title level={5} className="shipment-page-title" style={{ margin: 0 }}>{drTitle(s, selected)}</Typography.Title></Flex>
+            <Flex align="center"><Typography.Title level={5} className="shipment-page-title" style={{ margin: 0 }}>{drTitle(s, selected, customer)}</Typography.Title></Flex>
             <Divider className="do-head-line" style={{ margin: 0 }} />
           </Flex>
           {children}
         </div></div>
       </div>
-    </>
+      {confirming && <DrConfirmDrawer s={s} onClose={() => setConfirming(false)} onConfirm={() => { s.status = 'Confirmed'; s.state = 'active'; setConfirming(false); bump((n) => n + 1); message.success(`${s.id} is confirmed`); }} />}
+      {req && <DrRequestDrawer s={s} section={req} onClose={() => setReq(null)} />}
+    </DrCtx.Provider>
   );
 }
 
@@ -6288,7 +6332,7 @@ function DrMilestones({ s, steps }) {
             {on && <Flex vertical gap={token.marginXS} style={{ marginTop: token.marginSM }}>
               <Table size="small" pagination={false} rowKey="key" dataSource={m.rows}
                 columns={[{ title: 'Container', dataIndex: 'ctr', width: '30%' }, { title: 'Status', dataIndex: 'st', width: '25%', render: (v, r) => <StateTag color={r.color}>{v}</StateTag> }, { title: 'When', dataIndex: 'when' }]} />
-              {!m.one && <div><DrLink arrow to={s.path + DR_SUFFIX.inland}>Open {s.dir === 'Export' ? 'Export inland pickup' : 'Import inland delivery'}</DrLink></div>}
+              {!m.one && <div><DrLink arrow to={s.path + DR_SUFFIX.transport}>Open transportation</DrLink></div>}
             </Flex>}
           </Flex>
         );
@@ -6303,7 +6347,7 @@ function DrMoney({ s }) {
   const per = Math.round(ar / s.qty);
   const tiles = [['Revenue (AR)', usd(ar), `Budget ${usd(ar)}, ${s.qty} × ${usd(per)}`], ['Costs (AP)', usd(ap), `Budget ${usd(ap)}, no extras yet`], ['Profit', usd(profit), `${((profit / ar) * 100).toFixed(1)}% of revenue`, true]];
   return (
-    <DrCard title="Costs and revenue" extra={<DrLink to={s.path + DR_SUFFIX.charges}>Open Accounting</DrLink>}>
+    <DrCard title="Costs and revenue" extra={<DrLink to={s.path + DR_SUFFIX.charges}>Open Cost tracking</DrLink>}>
       <Flex gap={token.marginXS} wrap>
         {tiles.map(([l, v, n, ok]) => (
           <DrInset key={l} gap={token.marginXXS} style={{ flex: '1 1 160px' }}>
@@ -6316,22 +6360,26 @@ function DrMoney({ s }) {
     </DrCard>
   );
 }
-function drTodos(s, steps) {
-  const ctrs = drCtrs(s); const next = drNext(steps);
+function drTodos(s, steps, customer) {
+  const ctrs = drCtrs(s); const exp = s.dir === 'Export';
   if (s.status === 'Completed') return [];
+  if (customer) return s.status === 'Pending Confirmation'
+    ? [{ title: 'Accept Terms and Conditions', due: 'Due today, 17:00', late: true }]
+    : [{ title: 'Provide missing information', due: `Due ${steps[1].when.format('D MMM')}` }].concat(exp ? [{ title: 'Submit VGM', due: `Due ${steps[3].when.add(2, 'day').format('D MMM')}, 16:00` }] : []);
   if (s.status === 'Pending Confirmation') return [
-    { title: 'Confirm the shipment', due: 'Due today, 17:00', late: true },
-    { title: 'Add CTO location', due: `Due ${steps[1].when.format('D MMM')}` },
+    { title: 'Review and confirm the shipment', due: 'Due today, 17:00', late: true },
+    { title: 'Complete container information', due: `Due ${steps[1].when.format('D MMM')}` },
   ];
   return [
-    { title: `Record ${s.dir === 'Export' ? 'loading' : 'unloading'}, ${ctrs[Math.min(next?.done || 0, s.qty - 1)]}`, due: `Due today, 11:40, before waiting time`, late: true },
-    { title: `Confirm next move, ${ctrs[Math.min((next?.done || 0) + 1, s.qty - 1)]}`, due: 'Due today, 17:00' },
-    { title: `Book ${s.dir === 'Export' ? 'gate-in' : 'empty return'} slot, ${ctrs[0]}`, due: `Due ${steps[steps.length - 1].when.format('D MMM')}` },
-  ].slice(0, s.tasks || 2);
+    { title: `Dispatch containers (${s.dir})`, due: 'Due today, 11:40', late: true },
+    { title: 'Confirm dispatch order with carrier', due: 'Due today, 17:00' },
+    { title: `Update container tracking dates, ${ctrs[0]}`, due: `Due ${steps[steps.length - 1].when.format('D MMM')}` },
+    exp && { title: 'Link container(s)', due: `Due ${steps[1].when.format('D MMM')}` },
+  ].filter(Boolean).slice(0, s.tasks || 2);
 }
 function DrTodo({ s, steps }) {
   const { token } = antd.theme.useToken(); const { Text } = Typography;
-  const list = drTodos(s, steps);
+  const list = drTodos(s, steps, useDr().customer);
   return (
     <DrCard title="To do" count={list.length} extra={<DrLink to={s.path + DR_SUFFIX.tasks}>All tasks</DrLink>}>
       {list.length ? list.map((t, i) => (
@@ -6439,12 +6487,11 @@ function DrUpdates({ s, steps }) {
   );
 }
 function DrOverview({ s }) {
-  const { token } = antd.theme.useToken();
+  const { token } = antd.theme.useToken(); const dr = useDr();
   const steps = drSteps(s);
   return (
     <Flex gap={token.marginXS} align="flex-start" wrap>
       <Flex vertical gap={token.marginXS} style={{ flex: '1 1 560px', minWidth: 0 }}>
-        {s.status === 'Pending Confirmation' && <Alert type="warning" showIcon title="The carrier has not confirmed this shipment yet" description="Partner confirms when the booking number, ocean carrier, cargo, inland information, CY and CTO locations and cutoffs are provided." />}
         <DrJourney s={s} steps={steps} />
         <DrSummary s={s} />
         <DrMilestones s={s} steps={steps} />
@@ -6460,112 +6507,617 @@ function DrOverview({ s }) {
   );
 }
 
-/* ---------- Transportation, Locations (spec 5.9): route blocks on the left, journey / info / cutoffs / free time on the right ---------- */
-function DrLocCard({ s, name, addr, fields, rows }) {
+/* ---------- Transportation / Ocean information (spec 5.8): route blocks on the left, tracking / ocean booking / cutoffs / free time on the right ---------- */
+function DrLocCard({ s, name, addr, fields, rows, note }) {
   const { token } = antd.theme.useToken(); const { Text } = Typography; const { Row, Col } = antd;
+  const { customer } = useDr();
   const [open, setOpen] = useState(false);
   return (
     <DrInset gap={token.marginXS}>
       <Flex align="flex-start" gap={token.marginXS}>
         <Flex vertical style={{ flex: 1, minWidth: 0 }}><Text strong>{name}</Text><Text type="secondary">{addr}</Text></Flex>
-        <Tooltip title="Edit"><Button color="primary" variant="link" icon={<I.EditOutlined />} aria-label={`Edit ${name}`} onClick={() => message.info('Edit location')} /></Tooltip>
+        {!customer && <Tooltip title="Edit"><Button color="primary" variant="link" icon={<I.EditOutlined />} aria-label={`Edit ${name}`} onClick={() => message.info('Edit location')} /></Tooltip>}
       </Flex>
       <Divider style={{ margin: 0 }} />
       <Flex align="center" gap={token.marginXS}>
         <Row gutter={[token.margin, token.marginXS]} style={{ flex: 1 }}>{fields.map(([l, v]) => <Col key={l} span={24 / fields.length}><DrField label={l} value={v} /></Col>)}</Row>
         <Button type="text" size="small" icon={<ExpandArrow open={open} />} aria-label={open ? 'Hide containers' : 'Show containers'} onClick={() => setOpen(!open)} />
       </Flex>
+      {note}
       {open && <Table size="small" pagination={false} rowKey="key" dataSource={rows}
         columns={[{ title: 'Container', dataIndex: 'ctr', width: '35%' }, { title: 'Status', dataIndex: 'st', width: '25%', render: (v, r) => <StateTag color={r.color}>{v}</StateTag> }, { title: 'When', dataIndex: 'when' }]} />}
     </DrInset>
   );
 }
-function DrLocations({ s }) {
-  const { token } = antd.theme.useToken(); const { Text } = Typography;
-  const steps = drSteps(s); const exp = s.dir === 'Export';
-  const count = (m, verb) => `${m.done} of ${s.qty} ${verb}`;
-  const blocks = exp ? [
-    { title: 'Empty pickup', add: 'Add container yard', cards: [{ name: s.yard, addr: s.yardAddr, fields: [['Earliest release', steps[1].when.add(-1, 'day').format('D MMM, HH:mm')], ['Status', count(steps[1], 'gated out')]], rows: steps[1].rows }] },
-    { title: 'Loading location', cards: [{ name: s.site, addr: s.siteAddr, fields: [['Loading date', steps[2].when.format('D MMM, HH:mm')], ['Status', count(steps[2], 'loaded')]], rows: steps[2].rows }] },
-    { title: 'Gated in', add: 'Add terminal', cards: [{ name: s.terminal, addr: s.terminalAddr, fields: [['Earliest CTO full drop', steps[3].when.add(-1, 'day').format('D MMM, HH:mm')], ['Terminal cutoff date', steps[3].when.add(3, 'day').hour(18).format('D MMM, HH:mm')], ['Status', count(steps[3], 'gated in')]], rows: steps[3].rows }] },
-  ] : [
-    { title: 'Full pickup', add: 'Add terminal', cards: [{ name: s.terminal, addr: s.terminalAddr, fields: [['Available', steps[2].when.format('D MMM, HH:mm')], ['Last free day', steps[3].when.add(4, 'day').format('D MMM')], ['Status', count(steps[3], 'picked up')]], rows: steps[3].rows }] },
-    { title: 'Unloading location', cards: [{ name: s.site, addr: s.siteAddr, fields: [['Delivery window', `${steps[4].when.format('D')}–${steps[4].when.add(3, 'day').format('D MMM')}`], ['Status', count(steps[4], 'delivered')]], rows: steps[4].rows }] },
-    { title: 'Empty return', add: 'Add container yard', cards: [{ name: s.yard, addr: s.yardAddr, fields: [['Return by', steps[5].when.add(4, 'day').format('D MMM')], ['Status', count(steps[5], 'returned')]], rows: steps[5].rows }] },
-  ];
-  const next = drNext(steps);
-  const cut = (d, h) => steps[3].when.add(d, 'day').hour(h).minute(0).format('DD MMM, HH:mm');
+// a date with the info icon: the tooltip says how the date is approximated
+function DrDate({ d, tip }) {
+  const { token } = antd.theme.useToken();
+  return <Flex align="center" gap={token.marginXXS}><Typography.Text>{d.format('D MMM, HH:mm')}</Typography.Text>{tip && <Tooltip title={tip}><I.InfoCircleOutlined style={{ color: token.colorTextTertiary }} aria-label="About this date" /></Tooltip>}</Flex>;
+}
+// Loading / Unloading location (spec 5.8 «To add»): reference, loading method and facility access are per-container columns
+// only when containers differ, otherwise one field under the location details; contact with «On behalf of»; working hours when given
+function DrSiteCard({ s }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography; const { Row, Col } = antd;
+  const { customer } = useDr();
+  const exp = s.dir === 'Export'; const x = drx(s); const steps = drSteps(s);
+  const m = steps[exp ? 2 : 4];
+  const rows = drCtrs(s).map((c, k) => {
+    const base = m.when.add(k * 5, 'hour'); const arrival = exp ? base.add(-3, 'hour') : base; const pickup = exp ? base : base.add(3, 'hour');
+    return { key: c, ctr: c, st: m.rows[k].st, color: m.rows[k].color, ref: x.ref(k), method: x.method(k)[0], access: x.method(k)[1], arrival, pickup };
+  });
+  const differs = (f) => new Set(rows.map(f)).size > 1;
+  const perRef = differs((r) => r.ref); const perMethod = differs((r) => r.method + r.access);
+  const between = (d, verb) => `This is approximate date. Container will ${verb} on ${d.format('MMM D')} between 8:00 and 12:00.`;
+  const arrivalTip = (r) => (x.window === 'fcfs' ? between(r.arrival, 'arrive') : null);
+  // live load / unload of the container (its method) — computed from the drop; otherwise a time window gives the slot
+  const pickupTip = (r) => (/^Live/.test(r.method) || x.window === 'live' ? `This is approximate date. Calculated based on Drop date and loading time (${x.loadTime})` : x.window ? between(r.pickup, 'be picked up') : null);
+  const methodLabel = exp ? 'Loading method' : 'Unloading method';
+  const fields = [
+    ['Contact person', `${x.contact[0]}${x.contact[1] ? `, ${x.contact[1]}` : ''}`],
+    x.onBehalf && ['On behalf of', x.onBehalf],
+    x.hours && ['Working hours', x.hours],
+    !perRef && ['Reference', rows[0].ref],
+    !perMethod && [methodLabel, rows[0].method],
+    !perMethod && ['Facility access', rows[0].access],
+  ].filter(Boolean);
+  const columns = [
+    { title: 'Container', dataIndex: 'ctr' },
+    perRef && { title: 'Reference', dataIndex: 'ref' },
+    perMethod && { title: methodLabel, dataIndex: 'method' },
+    perMethod && { title: 'Facility access', dataIndex: 'access' },
+    { title: 'Status', dataIndex: 'st', render: (v, r) => <StateTag color={r.color}>{v}</StateTag> },
+    { title: 'Arrival', key: 'arr', render: (_, r) => <DrDate d={r.arrival} tip={arrivalTip(r)} /> },
+    { title: 'Pickup', key: 'pick', render: (_, r) => <DrDate d={r.pickup} tip={pickupTip(r)} /> },
+    !customer && { title: 'Action', key: 'act', width: 64, align: 'center', fixed: 'right', render: (_, r) => <Tooltip title="Edit dates"><Button color="primary" variant="link" icon={<I.EditOutlined />} aria-label={`Edit ${r.ctr}`} onClick={() => message.info(`Edit ${r.ctr}`)} /></Tooltip> },
+  ].filter(Boolean);
   return (
-    <Flex gap={token.marginXS} align="flex-start" wrap>
-      <Flex vertical gap={token.marginXS} style={{ flex: '1 1 560px', minWidth: 0 }}>
-        {blocks.map((b) => (
-          <DrCard key={b.title} title={b.title}>
-            {b.cards.map((c) => <DrLocCard key={c.name} s={s} {...c} />)}
-            {b.add && <div><Button type="link" size="small" icon={<I.PlusOutlined />} style={{ paddingInline: 0 }} onClick={() => message.info(b.add)}>{b.add}</Button></div>}
-          </DrCard>
-        ))}
+    <DrInset gap={token.marginSM}>
+      <Flex align="flex-start" gap={token.marginXS}>
+        <Flex vertical style={{ flex: 1, minWidth: 0 }}><Text strong>{s.site}</Text><Text type="secondary">{s.siteAddr}</Text></Flex>
+        {!customer && <Tooltip title="Edit location"><Button color="primary" variant="link" icon={<I.EditOutlined />} aria-label={`Edit ${s.site}`} onClick={() => message.info('Edit location')} /></Tooltip>}
       </Flex>
-      <Flex vertical gap={token.marginXS} style={{ flex: '0 1 300px', minWidth: 260 }}>
-        <DrCard title="Container journey" extra={<DrLink onClick={() => message.info('Container events and map')}><I.EyeOutlined /> Full journey</DrLink>}>
-          <DrField label={s.status === 'Completed' ? 'Completed' : s.status === 'Pending Confirmation' ? 'Waiting for confirmation' : next ? `Next: ${next.title}` : 'Planned'} value={`${s.vessel}, ${s.voyage}`} />
-          <Flex justify="space-between"><Text type="secondary" style={{ fontSize: token.fontSizeSM }}>{exp ? 'Vessel departure' : 'Next move'}</Text><Text style={{ fontSize: token.fontSizeSM }}>{(next || steps[steps.length - 1]).when.format('D MMM')}</Text></Flex>
-        </DrCard>
-        <DrCard title="General information">
-          <DrField label="Carrier" value={s.carrier} />
-          <DrField label="Booking number" value={s.bn} />
-          <DrField label="Vessel / Voyage" value={`${s.vessel} / ${s.voyage}`} />
-        </DrCard>
-        {exp
-          ? <DrCard title="Cutoffs" extra={<Button type="link" size="small" icon={<I.EditOutlined />} style={{ paddingInline: 0 }} onClick={() => message.info('Edit cutoffs')}>Edit</Button>}>
-            <DrField label="VGM" value={cut(2, 16)} /><DrField label="Port" value={cut(3, 16)} /><DrField label="Documentation" value={cut(2, 12)} />
-          </DrCard>
-          : <DrCard title="Place of delivery ETA" extra={<Button type="link" size="small" icon={<I.EditOutlined />} style={{ paddingInline: 0 }} onClick={() => message.info('Edit ETA')}>Edit</Button>}>
-            <DrField label={s.site} value={steps[4].when.format('DD MMM, HH:mm')} />
-          </DrCard>}
-        <DrCard title="Free time" extra={<Button type="link" size="small" icon={<I.PlusOutlined />} style={{ paddingInline: 0 }} onClick={() => message.info('Add free time')}>Add</Button>}>
-          <DrField label={exp ? 'Origin' : 'Destination'}><Text>Detention: 5 working days</Text><Text>Demurrage: 5 days</Text></DrField>
-        </DrCard>
-      </Flex>
-    </Flex>
+      <Divider style={{ margin: 0 }} />
+      <Row gutter={[token.margin, token.marginSM]}>{fields.map(([l, v]) => <Col key={l} xs={24} md={8}><DrField label={l} value={v} /></Col>)}</Row>
+      <Table size="small" pagination={false} rowKey="key" dataSource={rows} columns={columns} scroll={{ x: 'max-content' }} />
+    </DrInset>
+  );
+}
+// customer: «Request changes» on a section (a change request); partner: Edit
+function DrEditBtn({ section, label = 'Edit', icon = <I.EditOutlined /> }) {
+  const { customer, request } = useDr();
+  return customer
+    ? <Button type="link" size="small" style={{ paddingInline: 0 }} onClick={() => request(section)}>Request changes</Button>
+    : <Button type="link" size="small" icon={icon} style={{ paddingInline: 0 }} onClick={() => message.info(`${label} ${section.toLowerCase()}`)}>{label}</Button>;
+}
+// status of the containers as the Container journey card on Planning (JourneyViewA, Figma `PL / Journey card` A)
+function drJourney(s, steps) {
+  const f = (d) => d.format('D MMM, HH:mm'); const city = (c) => c.split(',')[0];
+  if (s.dir === 'Export') {
+    if (steps[3].done) return ['Gated in', s.terminal, steps[3].done, 'Actual gate in', f(steps[3].when)];
+    if (steps[2].done) return [`In transit to ${city(s.terminalCity)}`, 'By truck', steps[2].done, 'ETA', f(steps[3].when)];
+    if (steps[1].done) return [`In transit to ${city(s.siteCity)}`, 'By truck', steps[1].done, 'ETA', f(steps[2].when)];
+    return ['Released by carrier', s.yard, s.qty, 'Earliest release', f(steps[1].when.add(-1, 'day'))];
+  }
+  if (steps[5].done) return ['Returned empty', s.yard, steps[5].done, 'Actual return', f(steps[5].when)];
+  if (steps[4].done) return ['Delivered to site', s.site, steps[4].done, 'Actual delivery', f(steps[4].when)];
+  if (steps[3].done) return [`In transit to ${city(s.siteCity)}`, 'By truck', steps[3].done, 'ETA', f(steps[4].when)];
+  if (steps[2].done) return ['Released by carrier', s.terminal, s.qty, 'Actual release', f(steps[2].when)];
+  if (steps[1].done) return [`Arrived to ${city(s.terminalCity)}`, `${s.vessel} / ${s.voyage}`, s.qty, 'Arrived', f(steps[1].when)];
+  return [`In transit to ${city(s.terminalCity)}`, `${s.vessel} / ${s.voyage}`, s.qty, 'ETA', f(steps[1].when)];
+}
+// Transportation / Ocean information (spec 5.8): the Planning route (PlanningRoute) without the ocean leg and the other drayage leg;
+// export — Empty pickup → Loading location → Terminal (gate in, departure); import — Terminal (arrival, full pickup) → Unloading location → Empty returned
+function DrTransport({ s }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography;
+  const { customer, request } = useDr();
+  const steps = drSteps(s); const exp = s.dir === 'Export'; const x = drx(s);
+  const f = (d) => d.format('DD MMM, HH:mm');
+  const n = (m) => `${m.done} of ${s.qty}`;
+  const tag = (m, done, now) => (m.done >= s.qty ? <Tag color="green" variant="outlined" style={{ marginInlineEnd: 0 }}>{done}</Tag> : m.done > 0 || m.state === 'progress' ? <Tag color="blue" variant="outlined" style={{ marginInlineEnd: 0 }}>{now}</Tag> : null);
+  const yardCard = (m, fields) => <DrLocCard s={s} name={s.yard} addr={s.yardAddr} fields={fields} rows={m.rows} />;
+  const termCard = (m, fields) => <DrLocCard s={s} name={s.terminal} addr={s.terminalAddr} fields={fields} rows={m.rows} />;
+  // export: after departure the ocean part is followed in Container Tracking
+  const oceanNote = <Alert type="info" showIcon title={`After departure the containers sail on ocean booking ${s.bn}. Follow them in Container Tracking.`}
+    action={<Button type="link" size="small" style={{ paddingInline: 0 }} onClick={() => go('/tools/container-tracking')}>Open tracking</Button>} />;
+  // import: a late vessel — warning and the past date under Arrival
+  const arr = steps[1] && steps[1].when;
+  const arrival = !exp && (x.delay
+    ? <Flex vertical><Flex align="center" gap={token.marginXXS}><I.WarningFilled style={{ color: token.colorWarning }} aria-label="Delayed" /><Text>{f(arr.add(x.delay, 'day'))}</Text></Flex><Text type="secondary" delete style={{ fontSize: token.fontSizeSM }}>{f(arr)}</Text></Flex>
+    : f(arr));
+  const vv = `${s.vessel} / ${s.voyage}`;
+  const stops = exp ? [
+    { key: 'emptyPick', side: true, name: 'Empty pickup', sub: [`${n(steps[1])} gated out, Earliest release ${f(steps[1].when.add(-1, 'day'))}`],
+      body: [{ key: 'yards', title: 'Container yards', node: yardCard(steps[1], [['Earliest release', f(steps[1].when.add(-1, 'day'))], ['Status', `${n(steps[1])} gated out`]]) }] },
+    { transport: 'Truck', icon: 'truck', unnamed: true },
+    { key: 'site', name: `${s.site}, ${s.siteCity}`, tag: tag(steps[2], 'Loaded', 'Loading'), sub: [`Loaded: ${n(steps[2])}`, `Pickup: ${f(steps[2].when)}`],
+      body: [{ key: 'loading', title: 'Loading location', node: <DrSiteCard s={s} /> }] },
+    { transport: 'Truck', icon: 'truck' },
+    { key: 'term', name: `${s.terminal}, ${s.terminalCity}`, tag: tag(steps[3], 'Gated in', 'Gating in'), sub: [`ETD: ${f(steps[3].when.add(3, 'day').hour(20))}`, `Gated in: ${n(steps[3])}`],
+      body: [
+        { key: 'gatein', title: 'Gated in', node: termCard(steps[3], [['Earliest receiving', f(steps[3].when.add(-1, 'day'))], ['Terminal cutoff', f(steps[3].when.add(3, 'day').hour(18))], ['Status', `${n(steps[3])} gated in`]]) },
+        { key: 'dep', title: 'Departure', boxes: [['Departing Transport', [['Vessel/Voyage', vv], ['ETD', f(steps[3].when.add(3, 'day').hour(20))]]]] },
+        { key: 'ocean', node: oceanNote },
+      ] },
+  ] : [
+    { key: 'term', name: `${s.terminal}, ${s.terminalCity}`, tag: tag(steps[3], 'Picked up', 'Picking up'), sub: [`${steps[1].done ? 'ATA' : 'ETA'}: ${f(arr.add(x.delay || 0, 'day'))}`, `Picked up: ${n(steps[3])}`],
+      body: [
+        { key: 'arr', title: 'Arrival', boxes: [['Arriving Transport', [['Vessel/Voyage', vv], [steps[1].done ? 'Actual Arrival' : 'Estimated Arrival', arrival]]]] },
+        { key: 'full', title: 'Full pickup', node: termCard(steps[3], [['Available', f(steps[2].when)], ['Last free day', steps[3].when.add(4, 'day').format('DD MMM')], ['Status', `${n(steps[3])} picked up`]]) },
+      ] },
+    { transport: 'Truck', icon: 'truck' },
+    { key: 'site', name: `${s.site}, ${s.siteCity}`, tag: tag(steps[4], 'Delivered', 'Delivering'), sub: [`Delivered: ${n(steps[4])}`, `Delivery: ${steps[4].when.format('DD MMM')} – ${steps[4].when.add(3, 'day').format('DD MMM')}`],
+      body: [{ key: 'unloading', title: 'Unloading location', node: <DrSiteCard s={s} /> }] },
+    { transport: 'Truck', icon: 'truck', unnamed: true },
+    { key: 'emptyRet', name: 'Empty returned', sub: [`${n(steps[5])} returned, return by ${steps[5].when.add(4, 'day').format('DD MMM')}`],
+      body: [{ key: 'yards', title: 'Container yards', node: yardCard(steps[5], [['Return by', steps[5].when.add(4, 'day').format('DD MMM')], ['Status', `${n(steps[5])} returned`]]) }] },
+  ];
+  const reached = exp ? { emptyPick: steps[1].done > 0, site: steps[2].done > 0, term: steps[3].done > 0 } : { term: steps[3].done > 0, site: steps[4].done > 0, emptyRet: steps[5].done > 0 };
+  const route = { stops, reached, open: { site: true } };
+  const st = { customer, svc: 'drayage', open: {} };
+  const act = { drawer: () => message.info('Edit transport') };
+  const edit = (label, section) => (customer
+    ? <LinkBtn onClick={() => request(section)}>Request changes</LinkBtn>
+    : <LinkBtn icon={<I.EditOutlined />} label={label} onClick={() => message.info(`${label} ${section.toLowerCase()}`)} />);
+  const cut = (d, h) => steps[3].when.add(d, 'day').hour(h).minute(0).format('DD MMM, HH:mm');
+  const transport = x.por && (x.por.kind === 'Sea' ? vv : x.por.kind === 'Road' ? 'Truck' : 'Rail');
+  return (
+    <div className="content">
+      <div className="col-left"><PlanningRoute key={s.id} st={st} act={act} route={route} /></div>
+      <div className="col-right">
+        <JourneyViewA state={drJourney(s, steps)} total={s.qty} onFull={() => go('/tools/container-tracking')} />
+        <div className="card" style={{ gap: TOKEN.marginSM }}>
+          <div className="card-head"><span className="title">General information</span>{edit('Edit', 'General information')}</div>
+          <div className="gray-box kv-list">
+            <KV k="Carrier" v={s.carrier} />
+            <KV k="Booking number" v={s.bn} />
+            <KV k={exp ? 'Vessel / Voyage' : 'Vessel / Voyage at port of discharge'} v={vv} />
+          </div>
+        </div>
+        {/* spec 5.5: cutoffs for export; the import page (spec 5.8) has no Place of delivery ETA block */}
+        {exp && <div className="card cutoffs-card" style={{ gap: TOKEN.marginSM }}>
+          <div className="card-head"><span className="title">Cutoffs</span>{edit('Edit', 'Cutoffs')}</div>
+          <div className="gray-box grid-3"><KV k="Port" v={cut(3, 16)} /><KV k="Document" v={cut(2, 12)} /><KV k="VGM" v={cut(2, 16)} /></div>
+        </div>}
+        {/* free time: only the drayage end — Origin for export, Destination for import */}
+        <div className="card free-time-card" style={{ gap: TOKEN.marginSM }}>
+          <div className="card-head"><span className="title">Free time</span></div>
+          {/* PL / Free time box (Figma 10011:133985): head with a line under it, Detention | Demurrage side by side */}
+          <Flex vertical gap={TOKEN.marginXS} className="gray-box">
+            <Flex align="center" justify="space-between" gap={TOKEN.paddingXS} style={{ paddingBottom: TOKEN.paddingXS, borderBottom: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}` }}>
+              <Text strong>{exp ? 'Origin' : 'Destination'}</Text>
+              {!customer && <LinkBtn icon={<I.EditOutlined />} label="Edit" onClick={() => message.info('Edit free time')} />}
+            </Flex>
+            <Flex gap={TOKEN.marginXS}>
+              {[['Detention', '5 working days'], ['Demurrage', '5 working days']].map(([k, v]) => (
+                <Flex key={k} vertical flex={1} style={{ minWidth: 0 }}>
+                  <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>{k}</Text>
+                  <Text>{v}</Text>
+                </Flex>
+              ))}
+            </Flex>
+          </Flex>
+        </div>
+      </div>
+    </div>
   );
 }
 
 /* ---------- Details ---------- */
+// spec 5.4 Option 1: Pickup / Delivery location replaces Shipping parties; same information as the Transportation page, the partner adds and edits it
 function DrLocation({ s }) {
-  const { token } = antd.theme.useToken(); const { Row, Col } = antd;
+  const { token } = antd.theme.useToken();
+  const { customer } = useDr();
   const exp = s.dir === 'Export';
-  const block = (title, f) => <DrCard title={title} extra={<Button type="link" size="small" icon={<I.EditOutlined />} style={{ paddingInline: 0 }} onClick={() => message.info(`Edit ${title.toLowerCase()}`)}>Edit</Button>}>
-    <Row gutter={[token.margin, token.marginSM]}>{f.map(([l, v]) => <Col key={l} xs={24} md={8}><DrField label={l} value={v} /></Col>)}</Row>
-  </DrCard>;
   return (
     <Flex vertical gap={token.marginXS}>
-      {block(exp ? 'Pickup location' : 'Delivery location', [['Company', s.site], ['Address', s.siteAddr], ['Contact person', 'Bridget Tran, +1 512 516 8177'], [exp ? 'Loading method' : 'Unloading method', 'Live ' + (exp ? 'load' : 'unload')], ['Working hours', 'Mon–Fri, 07:00–17:00'], ['References', `PO-${s.id.slice(-4)}1`]])}
-      {block('Customer', [['Organization', s.customer], ['Account holder', 'Skypace'], ['Ops', s.ops]])}
-      {block('Ocean booking', [['Booking number', s.bn], ['Ocean carrier', s.carrier], ['Vessel / Voyage', `${s.vessel} / ${s.voyage}`]])}
+      <DrCard title={exp ? 'Pickup location' : 'Delivery location'} extra={customer ? <DrEditBtn section={exp ? 'Pickup location' : 'Delivery location'} /> : <Button type="link" size="small" icon={<I.PlusOutlined />} style={{ paddingInline: 0 }} onClick={() => message.info('Add location')}>Add location</Button>}>
+        <DrSiteCard s={s} />
+      </DrCard>
     </Flex>
   );
 }
-function DrCargo({ s }) {
+// spec 5.6: customer documents (as FCL) and partner documents (quote, terms and conditions, shipment confirmation)
+function DrDocuments({ s }) {
+  const { token } = antd.theme.useToken(); const { Text, Link } = Typography;
+  const { customer } = useDr();
+  const exp = s.dir === 'Export'; const d0 = drSteps(s)[0].when;
+  const mine = [
+    { key: 'bc', name: `Booking confirmation ${s.bn}.pdf`, type: 'Booking confirmation', by: s.customer, at: d0.add(-1, 'day') },
+    exp ? { key: 'ci', name: 'Commercial invoice.pdf', type: 'Commercial invoice', by: s.customer, at: d0.add(-1, 'day').add(2, 'hour') }
+      : { key: 'an', name: `Arrival notice ${s.bn}.pdf`, type: 'Arrival notice', by: s.customer, at: d0.add(6, 'day') },
+  ];
+  const partner = [
+    { key: 'q', name: `Quote Q-${s.id.slice(-4)}.pdf`, type: 'Quote', by: 'Skypace', at: d0.add(-2, 'day') },
+    { key: 'tc', name: 'Terms and Conditions of Service.pdf', type: 'Terms and Conditions of Service', by: 'Skypace', at: d0.add(-2, 'day') },
+    s.status !== 'Pending Confirmation' && { key: 'sc', name: `Shipment confirmation ${s.id}.pdf`, type: 'Shipment confirmation', by: s.ops, at: d0 },
+  ].filter(Boolean);
+  const columns = [
+    { title: 'Document', dataIndex: 'name', render: (v) => <Flex align="center" gap={token.marginXS}><I.FileTextOutlined style={{ color: token.colorTextSecondary }} /><Link onClick={() => message.info(`Open ${v}`)}>{v}</Link></Flex> },
+    { title: 'Type', dataIndex: 'type', width: 240 },
+    { title: 'Added by', dataIndex: 'by', width: 200 },
+    { title: 'Added', dataIndex: 'at', width: 140, render: (v) => v.format('D MMM, HH:mm') },
+    { title: 'Action', key: 'a', width: 64, align: 'center', render: (_, r) => <Tooltip title="Download"><Button color="primary" variant="link" icon={<I.DownloadOutlined />} aria-label={`Download ${r.name}`} onClick={() => message.success(`${r.name} downloaded`)} /></Tooltip> },
+  ];
+  const upload = (who) => <Button type="link" size="small" icon={<I.UploadOutlined />} style={{ paddingInline: 0 }} onClick={() => message.info(`Upload ${who} document`)}>Upload</Button>;
   return (
-    <DrCard title="Commodity">
-      <Table size="small" pagination={false} rowKey="hs" dataSource={[{ hs: '9403 60', desc: s.commodity, pack: 'Pallets', pcs: 24 * s.qty, kg: s.weight }]}
-        columns={[{ title: 'HS Code', dataIndex: 'hs' }, { title: 'Description', dataIndex: 'desc' }, { title: 'Pack', dataIndex: 'pack' }, { title: 'Pcs', dataIndex: 'pcs' }, { title: 'Weight', dataIndex: 'kg' }]} />
-    </DrCard>
+    <Flex vertical gap={token.marginXS}>
+      <DrCard title="Customer documents" count={mine.length} extra={upload('customer')}>
+        <Table size="small" pagination={false} rowKey="key" dataSource={mine} columns={columns} scroll={{ x: 'max-content' }} />
+      </DrCard>
+      <DrCard title="Partner documents" count={partner.length} extra={!customer && upload('partner')}>
+        <Table size="small" pagination={false} rowKey="key" dataSource={partner} columns={columns} scroll={{ x: 'max-content' }} />
+      </DrCard>
+    </Flex>
   );
 }
-function DrContainers({ s }) {
-  const steps = drSteps(s);
-  // where each container stands: the last per-container step it went through
-  const per = steps.filter((m) => m.ctr);
-  const rows = drCtrs(s).map((c, k) => {
-    const last = [...per].reverse().find((m) => m.done > k);
-    return { key: c, ctr: c, type: s.size.includes('HC') ? `${s.size.replace(' HC', '')} High Cube` : `${s.size} Standard`, st: last ? last.ctr : 'Planned', color: last ? (last === per[per.length - 1] ? 'green' : 'blue') : 'default', where: last ? last.title.split(' at ').pop().replace(/^Delivered to /, '') : '—', ref: `REF-${k + 1}` };
-  });
+
+// Cargo — as on QA (Shipments › Cargo): the shipment cargo table with Add cargo, its rows from the drayage
+function drKg(s) { const v = Number(s.weight.replace(/[^\d]/g, '')) || 0; const kg = /lb/.test(s.weight) ? Math.round(v * 0.4536) : v; return /each/.test(s.weight) ? kg * s.qty : kg; }
+function DrCargo({ s }) {
+  const x = drx(s);
+  const rows = [{ key: 'g1', hs: '9403.60', description: s.commodity, references: x.ref(0), pcs: 24 * s.qty, weight: drKg(s), volume: 58 * s.qty, value: 12000 * s.qty, package: 'Pallets', marks: s.id }];
+  return <ShipmentCollection kind="cargo" rows={rows} storeKey={`drayage-${s.id}-cargo`} />;
+}
+// fields of an expanded container row: a bordered gray block whose fields stand under the table columns
+// (left edges measured from the header cells: Container number, Seal number, Package type, Pieces)
+function DrCtrFields({ fields }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography;
+  const ref = useRef(null); const [cols, setCols] = useState(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current; const table = el && el.closest('.ant-table'); if (!table) return;
+    const measure = () => {
+      const ths = [...table.querySelectorAll('thead th')].slice(2, 2 + fields.length); if (!ths.length) return;
+      const left = el.getBoundingClientRect().left;
+      const next = { starts: ths.map((th) => Math.round(th.getBoundingClientRect().left - left)), pad: parseFloat(getComputedStyle(ths[0]).paddingLeft) || token.padding };
+      setCols((c) => (c && JSON.stringify(c) === JSON.stringify(next) ? c : next));
+    };
+    measure(); const ro = new ResizeObserver(measure); ro.observe(table); return () => ro.disconnect();
+  }, [fields.length]);
+  const s = cols ? cols.starts : [];
   return (
-    <DrCard title="Containers" count={rows.length}>
-      <Table size="small" pagination={false} rowKey="key" dataSource={rows}
-        columns={[{ title: 'Container', dataIndex: 'ctr' }, { title: 'Type', dataIndex: 'type' }, { title: 'Status', dataIndex: 'st', render: (v, r) => <StateTag color={r.color}>{v}</StateTag> }, { title: 'Location', dataIndex: 'where' }, { title: 'Reference', dataIndex: 'ref' }]} />
-    </DrCard>
+    <div ref={ref}>
+      <div style={{ marginInlineStart: s[0] || 0, display: 'grid', gridTemplateColumns: s.length ? s.slice(1).map((x, i) => `${x - s[i]}px`).concat('1fr').join(' ') : `repeat(${fields.length}, 1fr)`,
+        background: 'var(--ds-gray-1)', border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG, paddingBlock: token.paddingSM }}>
+        {fields.map(([l, v]) => (
+          <Flex key={l} vertical style={{ minWidth: 0, paddingInline: cols ? cols.pad : token.padding }}>
+            <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>{l}</Text>
+            <Text ellipsis={{ tooltip: v }}>{v}</Text>
+          </Flex>
+        ))}
+      </div>
+    </div>
+  );
+}
+// Containers — as Shipments › Containers (selection, expandable row with the container fields), without the load plan
+function DrContainers({ s }) {
+  const steps = drSteps(s); const x = drx(s);
+  const per = steps.filter((m) => m.ctr);
+  const type = s.size.includes('HC') ? '40HC' : s.size.startsWith('20') ? '20ST' : '40ST';
+  const kg = Math.round(drKg(s) / s.qty);
+  const [list, setList] = useState(() => drCtrs(s).map((c, k) => {
+    const last = [...per].reverse().find((m) => m.done > k);
+    return { id: c, number: c.replace(' ', ''), type, seal: k < 2 || s.status !== 'Pending Confirmation' ? `SL-${s.id.slice(-4)}${k + 1}` : '', refs: [x.ref(k)], pkg: 'Pallets', pcs: 24, kg,
+      st: last ? last.ctr : 'Not started', color: last ? (last === per[per.length - 1] ? 'green' : 'blue') : 'default' };
+  }));
+  const [q, setQ] = useState(''); const [sel, setSel] = useState([]); const [edit, setEdit] = useState(null);
+  const shown = list.filter((c) => includesQ(q, c.number, c.seal, c.refs.join(' ')));
+  const save = (v) => { setList((l) => l.map((c) => (c.id === edit.id ? { ...c, ...v, refs: v.refs ? String(v.refs).split(',').map((r) => r.trim()).filter(Boolean) : [] } : c))); setEdit(null); message.success('Container saved'); };
+  return (
+    <>
+      <ListPanel outside search={q} onSearch={setQ} placeholder="Search number, seal or reference" actions={<Button type="primary" icon={<I.PlusOutlined />} onClick={() => message.info('Add containers')}>Add Containers</Button>}>
+        {sel.length > 0 && <Flex align="center" gap={TOKEN.marginSM} wrap style={{ background: 'var(--ds-gray-1)', borderTop: `${TOKEN.lineWidth}px solid ${TOKEN.colorSplit}`, borderBottom: `${TOKEN.lineWidth}px solid ${TOKEN.colorSplit}`, padding: `${TOKEN.paddingSM}px ${TOKEN.padding}px` }}>
+          <Checkbox checked onChange={() => setSel([])}>{sel.length} selected</Checkbox>
+          <Button onClick={() => message.info('Add numbers')}>Add numbers</Button>
+          <span style={{ flex: 1 }} />
+          <Button type="text" icon={<I.CloseOutlined />} onClick={() => setSel([])}>Clear</Button>
+        </Flex>}
+        <DataTable rowKey="id" className="cargo-table" minWidth={900} pagination={false} dataSource={shown}
+          rowSelection={{ selectedRowKeys: sel, onChange: setSel, columnWidth: 40 }}
+          expandable={{ columnWidth: 40, expandedRowRender: (c) => <DrCtrFields fields={[['Container number', c.number || '—'], ['Type', `${CN_TYPES[c.type][1]} (${ISO_CODE[c.type]})`], ['Seal number', c.seal || '—'], ['References', c.refs.length ? c.refs.join(', ') : '—']]} />,
+            expandIcon: ({ expanded, onExpand, record }) => <Button type="text" size="small" aria-label={(expanded ? 'Collapse ' : 'Expand ') + record.number} icon={<RowArrow open={expanded} />} onClick={(e) => { e.stopPropagation(); onExpand(record, e); }} /> }}
+          columns={[
+            { title: 'Container number', key: 'number', width: '22%', render: (_, c) => <Flex align="center" gap={TOKEN.marginXS} wrap><Typography.Text>{c.number || 'Not assigned'}</Typography.Text><PlainTag>{CN_TYPES[c.type][0]}</PlainTag></Flex> },
+            { title: 'Seal number', dataIndex: 'seal', width: '16%', render: (v) => v || <Dash /> },
+            { title: 'Package type', dataIndex: 'pkg', width: '16%' },
+            { title: 'Pieces', dataIndex: 'pcs', width: '12%', render: (v) => num(v) },
+            { title: 'Weight', dataIndex: 'kg', width: '12%', render: (v) => `${num(v)} kg` },
+            { title: 'Status', dataIndex: 'st', width: '14%', render: (v, c) => <StateTag color={c.color}>{v}</StateTag> },
+            { title: 'Actions', key: 'actions', width: 80, align: 'center', render: (_, c) => <Dropdown trigger={['click']} placement="bottomRight" menu={{ items: [{ key: 'info', label: 'Edit information', icon: <I.EditOutlined /> }, { type: 'divider' }, { key: 'del', label: 'Delete', danger: true, icon: <I.DeleteOutlined /> }],
+              onClick: ({ key }) => (key === 'del' ? Modal.confirm({ title: `Delete ${c.number}?`, okText: 'Delete', okButtonProps: { danger: true }, onOk: () => setList((l) => l.filter((r) => r.id !== c.id)) }) : setEdit(c)) }}><Button type="text" icon={<I.MoreOutlined />} aria-label={`Actions for ${c.number}`} /></Dropdown> },
+          ]} locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No containers match" /> }} />
+      </ListPanel>
+      {edit && <ShipmentRecordForm title="Edit container information" initial={{ ...edit, refs: edit.refs.join(', ') }} onClose={() => setEdit(null)} onSave={save}
+        fields={[['number', 'Container number'], ['seal', 'Seal number'], ['refs', 'References']]} />}
+    </>
+  );
+}
+// Shipping parties (spec 5.4, Option 2), as Shipments › Shipping parties on QA: «Main parties», three cards in a row —
+// customer, cargo supplier (receiver for import), drayage carriers; fields stacked with lines between, an empty card has «+ Add»
+function DrPartyCard({ title, groups }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography;
+  const { customer } = useDr();
+  const value = (v) => (Array.isArray(v) ? <Flex vertical>{v.filter(Boolean).map((x) => <Text key={x}>{x}</Text>)}</Flex> : v || <Text type="secondary">—</Text>);
+  return (
+    <Flex vertical style={{ height: '100%', background: token.colorBgContainer, border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG }}>
+      <Flex align="center" justify="space-between" gap={token.marginXS} style={{ minHeight: token.controlHeight, padding: `${token.paddingXS}px ${token.padding}px`, borderBottom: `${token.lineWidth}px solid ${token.colorBorderSecondary}` }}>
+        <Text strong>{title}</Text>
+        {groups.length > 0 && !customer && <Tooltip title={`Edit ${title.toLowerCase()}`}><Button size="small" icon={<I.EditOutlined />} aria-label={`Edit ${title.toLowerCase()}`} onClick={() => message.info(`Edit ${title.toLowerCase()}`)} /></Tooltip>}
+      </Flex>
+      <Flex vertical flex={1} style={{ padding: `${token.paddingSM}px ${token.padding}px` }}>
+        {groups.length ? groups.map((fields, g) => (
+          <React.Fragment key={g}>
+            {g > 0 && <Divider style={{ margin: `${token.marginSM}px 0` }} />}
+            <Flex vertical gap={token.marginXS}>
+              {fields.map(([l, v], i) => (
+                <React.Fragment key={l}>
+                  {i > 0 && <Divider style={{ margin: 0 }} />}
+                  <Flex vertical><Text type="secondary" style={{ fontSize: token.fontSizeSM }}>{l}</Text>{value(v)}</Flex>
+                </React.Fragment>
+              ))}
+            </Flex>
+          </React.Fragment>
+        )) : (
+          <Flex flex={1} align="center" justify="center" style={{ minHeight: token.controlHeightLG * 4, background: 'var(--ds-gray-1)', border: `${token.lineWidth}px dashed ${token.colorBorder}`, borderRadius: token.borderRadiusLG }}>
+            <Button type="text" icon={<I.PlusOutlined />} onClick={() => message.info(`Add ${title.toLowerCase()}`)}>Add</Button>
+          </Flex>
+        )}
+      </Flex>
+    </Flex>
+  );
+}
+function DrParties({ s }) {
+  const { token } = antd.theme.useToken(); const { Row, Col } = antd;
+  const exp = s.dir === 'Export'; const x = drx(s);
+  const refs = (list) => <Flex gap={token.marginXXS} wrap>{[...new Set(list)].map((r) => <Tag key={r} variant="outlined" style={{ marginInlineEnd: 0 }}>{r}</Tag>)}</Flex>;
+  const mail = (name) => `${name.split(' ')[0].toLowerCase()}@${s.customer.split(' ')[0].toLowerCase()}.example`;
+  const cust = [[['Company', s.customer], ['Address', s.siteAddr], ['Contact person', [x.contact[0], x.contact[1], mail(x.contact[0])]], ['References', refs([x.ref(0)])]]];
+  const cargo = [[['Company', x.onBehalf || s.customer], ['Address', s.siteAddr], ['Contact person', [x.contact[0], x.contact[1]]], ['References', refs(drCtrs(s).map((_, k) => x.ref(k)))]]];
+  // carriers come with the dispatch orders; none until the shipment is confirmed
+  const carriers = s.status === 'Pending Confirmation' ? [] : [
+    ['Swift Transport Inc', '2211 S 47th St, Phoenix, AZ 85034, US', ['Dan Morales', '+1 602 269 9700', 'dispatch@swift.example'], Math.ceil(s.qty / 2)],
+    s.qty > 2 && ['Pacific Drayage Co', '1200 Pier F Ave, Long Beach, CA 90802, US', ['Ivy Chen', '+1 562 590 1200', 'ops@pacificdray.example'], Math.floor(s.qty / 2)],
+  ].filter(Boolean).map(([name, addr, contact, n]) => [['Company', name], ['Address', addr], ['Contact person', contact], ['Containers', `${n} of ${s.qty}`]]);
+  return (
+    <Flex vertical gap={token.marginXS}>
+      <Typography.Text strong>Main parties</Typography.Text>
+      <Row gutter={[token.marginXS, token.marginXS]}>
+        <Col xs={24} lg={8}><DrPartyCard title="Customer" groups={cust} /></Col>
+        <Col xs={24} lg={8}><DrPartyCard title={exp ? 'Cargo supplier' : 'Cargo receiver'} groups={cargo} /></Col>
+        <Col xs={24} lg={8}><DrPartyCard title="Drayage carriers" groups={carriers} /></Col>
+      </Row>
+    </Flex>
+  );
+}
+
+/* ---------- Confirm shipment (spec 6.1), as Shipment Confirmation on QA: full screen, «Completion status» on the left,
+   «Shipment summary» with section cards (check when complete, Edit; a missing item is a dashed «+ Add» box), Close / Confirm shipment on top ---------- */
+function DrConfirmDrawer({ s, onClose, onConfirm }) {
+  const { token } = antd.theme.useToken(); const { Text, Title } = Typography; const { Row, Col } = antd;
+  const exp = s.dir === 'Export'; const steps = drSteps(s); const x = drx(s);
+  const [v, setV] = useState(() => ({
+    bn: '', inttra: '', carrier: s.carrier, commodity: s.commodity, weight: s.weight, site: s.site, siteAddr: s.siteAddr, method: x.method(0)[0],
+    yard: s.yard, release: steps[1].when.add(-1, 'day'), terminal: exp ? '' : s.terminal, receiving: exp ? null : steps[2].when,
+    port: exp ? null : undefined, doc: exp ? steps[3].when.add(2, 'day').hour(12) : undefined, vgm: exp ? steps[3].when.add(2, 'day').hour(16) : undefined,
+    eta: exp ? undefined : steps[4].when, services: [], files: {},
+  }));
+  const [editing, setEditing] = useState(null);
+  const refs = useRef({});
+  const set = (k) => (e) => setV((o) => ({ ...o, [k]: e && e.target ? e.target.value : e }));
+  const fmt = (d) => (d ? d.format('DD MMM, HH:mm') : null);
+  const sections = [
+    { key: 'booking', title: 'Ocean booking details', done: v.bn && v.carrier },
+    { key: 'schedule', title: 'Schedule', done: exp ? v.port && v.doc && v.vgm : v.eta },
+    { key: 'cargo', title: 'Cargo', done: v.commodity },
+    { key: 'inland', title: exp ? 'Inland pickup' : 'Inland delivery', done: v.site },
+    { key: 'locations', title: 'Locations', done: v.yard && v.terminal },
+  ];
+  const isDone = (k) => !!sections.find((x2) => x2.key === k).done;
+  const ready = sections.every((x2) => x2.done);
+  const go = (k) => refs.current[k] && refs.current[k].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // pieces
+  const cell = (label, value, opt) => (
+    <Flex vertical style={{ height: '100%', minWidth: 0 }}>
+      <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>{label}{opt ? ' (optional)' : ''}</Text>
+      {value || <Text type="secondary">—</Text>}
+    </Flex>
+  );
+  // a missing item: DO / Empty slot (Figma 9355:50580) — dashed frame, link button with a plus
+  const add = (label, k) => <EmptySlot onClick={() => setEditing(k)}>{label}</EmptySlot>;
+  const box = (title, children) => (
+    <Flex vertical gap={token.marginSM} style={{ background: token.colorBgContainer, border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG, padding: `${token.paddingSM}px ${token.padding}px` }}>
+      <Text strong>{title}</Text>{children}
+    </Flex>
+  );
+  const row = (cols) => <Row gutter={[token.marginXS, token.marginXS]}>{cols.filter(Boolean).map((c, i, a) => <Col key={i} xs={24} md={24 / a.length}>{c}</Col>)}</Row>;
+  const item = (label, node, req) => <Form.Item label={label} required={req} style={{ margin: 0 }}>{node}</Form.Item>;
+  const date = (k) => <DatePicker showTime={{ format: 'HH:mm' }} format="DD MMM YYYY, HH:mm" value={v[k]} onChange={set(k)} style={{ width: '100%' }} />;
+  const file = (k, label) => <Upload maxCount={1} beforeUpload={(f) => { setV((o) => ({ ...o, files: { ...o.files, [k]: f.name } })); return false; }} onRemove={() => setV((o) => ({ ...o, files: { ...o.files, [k]: null } }))}><Button icon={<I.UploadOutlined />}>Upload {label}</Button></Upload>;
+  const yards = [s.yard, 'SSA Empty Depot, Oakland', 'Maher CY, Chicago', 'Pier 300 (empty)'].filter((y, i, a) => a.indexOf(y) === i).map((y) => ({ value: y, label: y }));
+  const terminals = [s.terminal, 'Oakland International Container Terminal', 'TraPac Oakland', 'Everport Terminal'].filter((y, i, a) => a.indexOf(y) === i).map((y) => ({ value: y, label: y }));
+  const total = s.money[0];
+  const lines = [['Base drayage rate', `${s.qty} containers`, 0.62], ['Fuel surcharge', '18%', 0.14], ['Chassis', `${s.qty} × 3 days`, 0.12], ['Terminal fees', `${s.qty} containers`, 0.12]].map(([name, qty, p]) => ({ key: name, name, qty, amount: Math.round(total * p) }));
+  // a section card: status icon + title, dashed line, Edit / Done
+  // stable component type (a new function each render would remount the inputs on every keystroke); it draws with the latest closure
+  const sectionImpl = useRef(null); const Section = React.useMemo(() => (p) => sectionImpl.current(p), []);
+  sectionImpl.current = ({ k, title, status = true, extra, plain, children }) => {
+    const done = status && isDone(k); const open = editing === k;
+    return (
+      <div ref={(el) => { refs.current[k] = el; }} style={{ scrollMarginTop: token.paddingSM }}>
+        <Flex vertical style={{ background: token.colorBgContainer, border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG }}>
+          {/* head: the line under the title runs to the card edges */}
+          <Flex align="center" gap={token.marginXS} style={{ minHeight: token.controlHeight, padding: `${token.paddingXS}px ${token.padding}px`, borderBottom: `${token.lineWidth}px solid ${token.colorBorderSecondary}` }}>
+            {status && (done ? <I.CheckCircleOutlined style={{ color: token.colorSuccess }} /> : <I.CheckCircleOutlined style={{ color: token.colorTextQuaternary }} />)}
+            <Text strong style={{ flex: 1 }}>{title}</Text>
+            {extra}
+            {status && (open ? <Button size="small" color="default" variant="solid" onClick={() => setEditing(null)}>Done</Button>
+              : <Button size="small" icon={<I.EditOutlined />} onClick={() => setEditing(k)}>Edit</Button>)}
+          </Flex>
+          {/* body: the section's fields sit in one gray block */}
+          <div style={{ padding: `${token.paddingSM}px ${token.padding}px` }}>
+            {/* plain: a section of its own boxes (Schedule, Locations, Services) without the gray block */}
+            <div style={plain ? undefined : { background: 'var(--ds-gray-1)', border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`, borderRadius: token.borderRadiusLG, padding: `${token.paddingSM}px ${token.padding}px` }}>
+              <Form layout="vertical" component={false}>{children(open)}</Form>
+            </div>
+          </div>
+        </Flex>
+      </div>
+    );
+  };
+  // Routing as on QA: a rail through the stop dots, the transport row with its icon on the rail, dashed lines between the rows
+  const routing = (rows) => (
+    <div style={{ position: 'relative' }}>
+      <div style={{ position: 'absolute', left: token.controlHeightSM / 2, top: token.controlHeightLG / 2, bottom: token.controlHeightLG / 2, width: token.lineWidth, background: token.colorBorder }} />
+      {rows.map(([kind, name, note], i) => (
+        <React.Fragment key={i}>
+          {i > 0 && <Divider dashed style={{ margin: 0, marginInlineStart: token.controlHeightSM + token.marginSM, width: 'auto', minWidth: 0 }} />}
+          <Flex align="center" gap={token.marginSM} style={{ minHeight: token.controlHeightLG }}>
+            <Flex align="center" justify="center" style={{ width: token.controlHeightSM, flex: 'none', position: 'relative', color: token.colorTextSecondary }}>
+              {kind === 'stop'
+                ? <span style={{ width: token.paddingXS, height: token.paddingXS, borderRadius: '50%', border: `${token.lineWidth}px solid ${token.colorTextSecondary}`, background: token.colorBgContainer }} />
+                : <span style={{ display: 'flex', background: token.colorBgContainer, paddingBlock: token.paddingXXS }}><Ic n={kind} size={16} /></span>}
+            </Flex>
+            {kind === 'stop' ? <Text strong style={{ flex: 1, minWidth: 0 }}>{name}</Text> : <Text type="secondary" style={{ flex: 1, minWidth: 0, fontSize: token.fontSizeSM }}>{name}</Text>}
+            {note && <Text type="secondary" style={{ fontSize: token.fontSizeSM }}>{note}</Text>}
+          </Flex>
+        </React.Fragment>
+      ))}
+    </div>
+  );
+  const [added, setAdded] = [v.services, (list) => setV((o) => ({ ...o, services: list }))];
+  return (
+    <Drw title="Shipment Confirmation" width="100%" onClose={onClose} styles={{ body: { background: 'var(--ds-gray-1)', padding: 0 } }}>
+      {/* as New Booking: the status column sits next to the content and stays in view */}
+      <Flex gap={token.marginXXL} style={{ width: '100%', maxWidth: 820 + 240 + token.marginXXL + 2 * token.paddingLG, minHeight: '100%', marginInline: 'auto', paddingInline: token.paddingLG }}>
+        <div style={{ width: 240, flex: 'none', paddingRight: token.paddingLG, borderRight: `${token.lineWidth}px solid ${token.colorBorder}` }}>
+          <Flex vertical gap={token.marginSM} style={{ position: 'sticky', top: 0, paddingTop: token.padding }}>
+            <Text strong>Completion status</Text>
+            <Flex vertical gap={token.marginMD} style={{ paddingBlock: token.paddingXS }}>
+            {sections.map((x2) => (
+              <Flex key={x2.key} align="center" gap={token.marginXS}>
+                <I.CheckCircleOutlined style={{ color: x2.done ? token.colorSuccess : token.colorTextQuaternary, fontSize: token.fontSizeSM }} />
+                <Text type="secondary" style={{ fontSize: token.fontSizeSM, textDecoration: 'underline dotted', cursor: 'pointer' }} onClick={() => go(x2.key)}>{x2.title}</Text>
+              </Flex>
+            ))}
+            </Flex>
+            <Divider style={{ margin: 0 }} />
+            <Text strong>Payment summary</Text>
+            <Divider style={{ margin: 0 }} />
+            <Flex vertical align="flex-start"><Text type="secondary" style={{ fontSize: token.fontSizeSM }}>Total amount</Text><Title level={4} style={{ margin: 0 }}>{money(total)} USD</Title></Flex>
+          </Flex>
+        </div>
+        {/* Shipment summary */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Flex vertical gap={token.marginXS} style={{ padding: `${token.padding}px 0 ${token.paddingLG}px` }}>
+            <Flex align="flex-start" justify="space-between" gap={token.margin} style={{ marginBottom: token.marginXS }}>
+              <Flex vertical>
+                <Title level={5} style={{ margin: 0 }}>Shipment summary</Title>
+                <Text type="secondary">{ready ? 'Please make sure the information is correct before confirming the shipment.' : `To confirm, complete: ${sections.filter((x2) => !x2.done).map((x2) => x2.title).join(', ')}.`}</Text>
+              </Flex>
+              <Flex gap={token.marginXS} style={{ flex: 'none' }}>
+                <Button onClick={onClose}>Close</Button>
+                <Button color="default" variant="solid" disabled={!ready} onClick={onConfirm}>Confirm shipment</Button>
+              </Flex>
+            </Flex>
+
+            <Section k="booking" title="Ocean booking details">{(open) => open
+              ? <Flex vertical gap={token.marginSM}>
+                {row([item('Booking number', <Input value={v.bn} onChange={set('bn')} placeholder="Enter booking number" />, true), item('Ocean carrier', <Select value={v.carrier} onChange={set('carrier')} options={['Maersk', 'MSC', 'Hapag-Lloyd', 'ONE', 'CMA CGM'].map((c) => ({ value: c, label: c }))} />, true), item('Inttra reference (optional)', <Input value={v.inttra} onChange={set('inttra')} />)])}
+                {row([item('Booking confirmation (optional)', file('bc', 'file')), !exp && item('Arrival notice (optional)', file('an', 'file'))])}
+              </Flex>
+              : row([v.bn ? cell('Booking number', v.bn) : cell('Booking number', <Button type="link" size="small" icon={<I.PlusOutlined />} style={{ paddingInline: 0, alignSelf: 'flex-start' }} onClick={() => setEditing('booking')}>Add</Button>), cell('Ocean carrier', v.carrier), cell('Inttra reference', v.inttra, true),
+                cell(exp ? 'Booking confirmation' : 'Arrival notice', v.files.bc || v.files.an, true)])}
+            </Section>
+
+            <Section k="schedule" title="Schedule" plain>{(open) => open
+              ? (exp ? row([item('Port cutoff', date('port'), true), item('Document cutoff', date('doc'), true), item('VGM cutoff', date('vgm'), true)]) : row([item('Place of delivery ETA', date('eta'), true)]))
+              : <Row gutter={[token.marginXS, token.marginXS]}>
+                <Col xs={24} md={15}>{box('Routing', routing(exp
+                  ? [['stop', s.site, `Pickup: ${steps[2].when.format('DD MMM, HH:mm')}`], ['truck', `Truck | ${s.boxes}`], ['stop', s.terminal, `Gate in: ${steps[3].when.format('DD MMM, HH:mm')}`],
+                    ['header-ship', `Vessel: ${s.vessel} | Voyage: ${s.voyage}`, `ETD: ${steps[3].when.add(3, 'day').hour(20).format('DD MMM, HH:mm')}`]]
+                  : [['header-ship', `Vessel: ${s.vessel} | Voyage: ${s.voyage}`, `ETA: ${steps[1].when.format('DD MMM, HH:mm')}`], ['stop', s.terminal, `Pickup: ${steps[3].when.format('DD MMM, HH:mm')}`],
+                    ['truck', `Truck | ${s.boxes}`], ['stop', s.site, `Delivery: ${steps[4].when.format('DD MMM, HH:mm')}`]]))}</Col>
+                {/* cutoffs are typed in place: date inputs right in the box */}
+                <Col xs={24} md={9}>{box(exp ? 'Cutoffs' : 'Place of delivery', <Flex vertical gap={token.marginXS}>
+                  {(exp ? [['port', 'Port'], ['doc', 'Documentation'], ['vgm', 'VGM']] : [['eta', 'ETA']]).map(([k, l]) => item(l, date(k), true))}
+                </Flex>)}</Col>
+              </Row>}
+            </Section>
+
+            <Section k="cargo" title="Cargo">{(open) => open
+              ? row([item('Commodity', <Input value={v.commodity} onChange={set('commodity')} />, true), item('Weight', <Input value={v.weight} onChange={set('weight')} />), item('Containers', <Input value={s.boxes} disabled />)])
+              : row([v.commodity ? cell('Commodity', v.commodity) : add('Add cargo', 'cargo'), cell('Weight', v.weight), cell('Containers', s.boxes)])}
+            </Section>
+
+            <Section k="inland" title={exp ? 'Inland pickup information' : 'Inland delivery information'}>{(open) => open
+              ? <Flex vertical gap={token.marginSM}>
+                {row([item(exp ? 'Pickup location' : 'Delivery location', <Input value={v.site} onChange={set('site')} />, true), item('Address', <Input value={v.siteAddr} onChange={set('siteAddr')} />)])}
+                {row([item(exp ? 'Loading method' : 'Unloading method', <Select value={v.method} onChange={set('method')} options={(exp ? ['Live load', 'Drop and pick'] : ['Live unload', 'Drop and pick']).map((m) => ({ value: m, label: m }))} />), item('Contact person', <Input value={`${x.contact[0]}${x.contact[1] ? `, ${x.contact[1]}` : ''}`} disabled />)])}
+              </Flex>
+              : <Flex vertical gap={token.paddingSM}>
+                {row([v.site ? cell(exp ? 'Pickup location' : 'Delivery location', <Flex vertical><Text>{v.site}</Text><Text type="secondary">{v.siteAddr}</Text></Flex>) : add(exp ? 'Add pickup location' : 'Add delivery location', 'inland')])}
+                <Divider style={{ margin: 0 }} />
+                {row([cell(exp ? 'Loading method' : 'Unloading method', v.method), cell('Contact person', `${x.contact[0]}${x.contact[1] ? `, ${x.contact[1]}` : ''}`)])}
+              </Flex>}
+            </Section>
+
+            <Section k="locations" title="CY / Terminal Locations" plain>{(open) => {
+              // an empty location is just the add slot, without the white box around it
+              const yardBox = !open && !v.yard ? add('Add container yard', 'locations') : box('Container Yard', open
+                ? row([item('Container yard', <Select value={v.yard || undefined} onChange={set('yard')} options={yards} placeholder="Select container yard" />, true), item('Earliest release', date('release'))])
+                : row([cell('Container yard', v.yard), cell('Earliest release', fmt(v.release))]));
+              const termBox = !open && !v.terminal ? add('Add terminal', 'locations') : box('Terminal', open
+                ? row([item('Terminal', <Select value={v.terminal || undefined} onChange={set('terminal')} options={terminals} placeholder="Select terminal" />, true), item(exp ? 'Earliest receiving' : 'Available for pickup', date('receiving'))])
+                : row([cell('Terminal', v.terminal), cell(exp ? 'Earliest receiving' : 'Available for pickup', fmt(v.receiving))]));
+              const group = (t, b) => <Flex vertical gap={token.marginXS}><Text strong>{t}</Text>{b}</Flex>;
+              return <Flex vertical gap={token.marginSM}>{exp ? <>{group('Empty pickup', yardBox)}{group('Full return', termBox)}</> : <>{group('Full pickup', termBox)}{group('Empty return', yardBox)}</>}</Flex>;
+            }}</Section>
+
+            <Section k="services" title="Services" status={false} plain>{() => (
+              <Flex vertical gap={token.marginSM}>
+                {DR_SERVICES(exp).map((sv, i) => (
+                  <React.Fragment key={sv.title}>
+                    {i > 0 && <Divider style={{ margin: 0 }} />}
+                    <Flex gap={token.marginSM} align="flex-start">
+                      <Flex align="center" justify="center" style={{ width: token.controlHeightLG, height: token.controlHeightLG, flex: 'none', boxSizing: 'border-box', borderRadius: token.borderRadiusLG, background: 'var(--ds-gray-1)', border: `${token.lineWidth}px solid ${token.colorBorderSecondary}`, fontSize: token.fontSizeLG, color: token.colorText }}>{sv.icon}</Flex>
+                      <Flex vertical gap={token.marginXXS} style={{ flex: 1, minWidth: 0 }}><Text strong>{sv.title}</Text><Text type="secondary" style={{ fontSize: token.fontSizeSM }}>{sv.price}</Text></Flex>
+                      {added.includes(sv.title)
+                        ? <Tag color="processing" variant="outlined" style={{ marginInlineEnd: 0 }} closable onClose={() => setAdded(added.filter((n) => n !== sv.title))}>Added</Tag>
+                        : <Tooltip title={`Add ${sv.title}`}><Button size="small" icon={<I.PlusOutlined />} aria-label={`Add ${sv.title}`} onClick={() => setAdded([...added, sv.title])} /></Tooltip>}
+                    </Flex>
+                  </React.Fragment>
+                ))}
+              </Flex>
+            )}</Section>
+
+            <Section k="info" title="Additional information" status={false}>{() => row([cell('Comment', `Please call ${x.contact[0]} one hour before arrival.`), cell('Customer references', x.ref(0))])}</Section>
+
+          </Flex>
+        </div>
+      </Flex>
+    </Drw>
+  );
+}
+
+/* ---------- customer change request (spec, other scenarios 2): from a section, edit by hand or upload a file to read the update from ---------- */
+function DrRequestDrawer({ s, section, onClose }) {
+  const { token } = antd.theme.useToken();
+  const [mode, setMode] = useState('manual'); const [text, setText] = useState(''); const [file, setFile] = useState(null);
+  const ok = mode === 'manual' ? text.trim() : file;
+  return (
+    <Drw title={`Request changes, ${section}`} width={480} onClose={onClose}
+      footer={<Flex justify="flex-end" gap={token.marginXS}><Button onClick={onClose}>Cancel</Button><Button color="default" variant="solid" disabled={!ok} onClick={() => { message.success('Change request sent to the partner'); onClose(); }}>Send request</Button></Flex>}>
+      <Flex vertical gap={token.margin}>
+        <Alert type="info" showIcon title={`The partner reviews your request and updates ${s.id}.`} />
+        <Segmented block value={mode} onChange={setMode} options={[{ value: 'manual', label: 'Edit manually' }, { value: 'file', label: 'Upload file' }]} />
+        {mode === 'manual'
+          ? <Form layout="vertical" component={false}><Form.Item label="What should change" required style={{ margin: 0 }}><Input.TextArea rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder={`For example, a new date or location for ${section.toLowerCase()}`} /></Form.Item></Form>
+          : <Upload.Dragger maxCount={1} beforeUpload={(f) => { setFile(f); return false; }} onRemove={() => setFile(null)}>
+            <p><I.InboxOutlined style={{ fontSize: token.fontSizeHeading2, color: token.colorPrimary }} /></p>
+            <Typography.Paragraph style={{ margin: 0 }}>Drop a booking confirmation or arrival notice</Typography.Paragraph>
+            <Typography.Text type="secondary">We read the dates and locations from the file</Typography.Text>
+          </Upload.Dragger>}
+      </Flex>
+    </Drw>
   );
 }
 
@@ -6583,21 +7135,23 @@ DRAY_SHIPMENTS.forEach((s) => {
 
 /* ---------- page and routes ---------- */
 function DrayageShipmentPage({ s, section }) {
+  const customer = React.useContext(ViewCtx).role === 'customer';
+  // a page the role does not have (Dispatches for the customer) opens Overview
+  const key = section === 'dispatches' && customer ? 'overview' : section;
   const content = {
-    overview: <DrOverview s={s} />, locations: <DrLocations s={s} />, location: <DrLocation s={s} />, cargo: <DrCargo s={s} />, containers: <DrContainers s={s} />,
-    documents: <ShipmentCollection kind="documents" />, tasks: <ShipmentTasksPage />, notifications: <NotificationsPage shipment />,
-    inland: <InlandPickupPage embedded mode={s.dir === 'Export' ? 'export' : 'import'} />, services: <ShipmentServices />,
-    charges: <ShipmentAccounting section="charges" />, billing: <ShipmentAccounting section="billing" tab="receivables" />, people: <ShipmentPeople />, settings: <ShipmentSettings />,
-  }[section];
-  return <DrShell s={s} selected={section}><div className="shipment-workspace">{content}</div></DrShell>;
+    overview: <DrOverview s={s} />, transport: <DrTransport s={s} />, location: <DrLocation s={s} />, parties: <DrParties s={s} />, cargo: <DrCargo s={s} />, containers: <DrContainers s={s} />,
+    documents: <DrDocuments s={s} />, tasks: <ShipmentTasksPage />, notifications: <NotificationsPage shipment />, dispatches: <DispatchesAllPage shipment />,
+    services: <ShipmentServices />, charges: <ShipmentAccounting section="charges" />, people: <ShipmentPeople />, settings: <ShipmentSettings />,
+  }[key];
+  return <DrShell s={s} selected={key}><div className="shipment-workspace">{content}</div></DrShell>;
 }
 function drRoute(path) {
   const m = path.match(/^\/drayages\/(SP-\d+)(\/.*)?$/);
   const s = m && drById(m[1]);
   if (!s) return null;
   const suffix = m[2] || '/overview';
-  const section = Object.keys(DR_SUFFIX).find((k) => DR_SUFFIX[k] === suffix) || 'overview';
-  return { navKey: '/drayages', collapsed: true, crumbs: [crumb('Drayages', '/drayages'), crumb(s.id, s.path + '/overview'), crumb(drTitle(s, section))],
+  const section = DR_ALIAS[suffix] || Object.keys(DR_SUFFIX).find((k) => DR_SUFFIX[k] === suffix) || 'overview';
+  return { navKey: '/drayages', collapsed: true, crumbs: [crumb('Drayages', '/drayages'), crumb(s.id, s.path + '/overview'), crumb(drTitle(s, section) || 'Overview')],
     el: <DrayageShipmentPage key={s.id + section} s={s} section={section} /> };
 }
 
@@ -17610,8 +18164,9 @@ function ShipmentRecordForm({title,fields,initial={},onSave,onClose,upload}) {
     </Form>
   </Drw>;
 }
-function ShipmentCollection({kind}) {
-  const cfg=SW_COLLECTIONS[kind]; const [items,setItems]=useLocalRows('shipment-'+SHIPMENT_ID+'-'+kind,cfg.rows);
+// rows / storeKey — another shipment's records (drayage pages)
+function ShipmentCollection({kind,rows:seed,storeKey}) {
+  const cfg=SW_COLLECTIONS[kind]; const [items,setItems]=useLocalRows(storeKey||('shipment-'+SHIPMENT_ID+'-'+kind),seed||cfg.rows);
   const [q,setQ]=useState(''); const [filter,setFilter]=useState({}); const [editing,setEditing]=useState(null);
   const filterFields=cfg.fields.filter(f=>Array.isArray(f[2]));
   const rows=items.filter(r=>!q||Object.values(r).some(v=>String(v).toLowerCase().includes(q.toLowerCase()))).filter(r=>Object.entries(filter).every(([k,v])=>fpick(v,r[k])));

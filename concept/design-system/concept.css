@@ -740,3 +740,10 @@
 }
 /* Planning right column cards already keep 12 between the title and the content */
 .app.concept .panel-body .col-right > .card > .card-head { margin-bottom: 0 !important; }
+/* drayage shipment pages: the shipment menu sits at the panel edge, no left padding */
+.app.concept .panel .columns:has(> .content-wrap.dr-content) { padding-left: 0; }
+/* drayage Ocean information: the transport box (Departing / Arriving transport) gets the same border as the location cards */
+.app.concept .dr-content .col-left .item { border: var(--ant-line-width) solid var(--ant-color-border-secondary); }
+/* drayage location cards: table rows on the card's gray, not white */
+.app.concept .dr-content .col-left .ant-table-wrapper:not(.doc-table):not(#_) .ant-table { background: transparent !important; }
+.app.concept .dr-content .col-left .ant-table-tbody > tr > td.ant-table-cell-fix { background: var(--ds-gray-1) !important; }
