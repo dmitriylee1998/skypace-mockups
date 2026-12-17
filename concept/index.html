@@ -8987,9 +8987,9 @@ function BkBlock({ title, extra, children, split }) {
   );
 }
 /* block with the title over a full-width line (Figma RD / Booking step: Title row 8/16 + Body 12/16) */
-function BkSplit({ title, extra, children, box }) {
+function BkSplit({ title, extra, children, box, gray }) {
   return (
-    <Flex vertical className={box ? 'qr-box' : undefined} style={{ height: box ? '100%' : undefined, padding: 0, background: TOKEN.colorBgContainer, border: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}`, borderRadius: TOKEN.borderRadiusLG }}>
+    <Flex vertical className={box ? 'qr-box' : undefined} style={{ height: box ? '100%' : undefined, padding: 0, background: gray ? 'var(--ds-gray-1)' : TOKEN.colorBgContainer, border: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}`, borderRadius: TOKEN.borderRadiusLG }}>
       {(title || extra) && <Flex align="center" justify="space-between" gap={TOKEN.marginXS}
         style={{ minHeight: TOKEN.controlHeightSM + 2 * TOKEN.paddingXS, padding: `0 ${TOKEN.padding}px`, borderBottom: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}` }}>
         <Typography.Text strong>{title}</Typography.Text>{extra}</Flex>}
@@ -9996,9 +9996,9 @@ function RoadQuoteCard({ o, r, onSelect }) {
 }
 /* ---------- Road: booking a drayage quote (spec 3.1 Provide information, 3.2 Submit information) ----------
    Ocean booking (BN, booking confirmation, arrival notice, vessel schedule, cutoffs) → Locations (CY, CTO) → Cargo & Containers →
-   Parties (cargo supplier / receiver, releases and customs) → Additional info → Summary. Services are iteration 2. */
+   Parties (cargo supplier / receiver) → Additional info → Summary. Services are iteration 2. */
 const RB_STEPS = ['Ocean booking', 'Locations', 'Cargo & Containers', 'Cargo supplier', 'Summary']; // Additional info is part of Cargo & Containers
-const RB_STEPS_IMPORT = ['Ocean booking', 'Locations', 'Cargo & Containers', 'Cargo receiver', 'Releases and customs', 'Summary'];
+const RB_STEPS_IMPORT = ['Ocean booking', 'Locations', 'Cargo & Containers', 'Cargo receiver', 'Summary'];
 const RB_HEAD = [
   ['Ocean booking', 'Upload the Ocean Booking confirmation to fill in the form from it, or fill it in manually.'],
   ['CY and CTO locations', 'Where the empty container is picked up and where the full container is delivered. Optional, can be filled in from the documents.'],
@@ -10007,7 +10007,7 @@ const RB_HEAD = [
   ['Booking summary', 'Review your shipment details below before submitting your booking.'],
 ];
 const RB_HEAD_IMPORT = [...RB_HEAD.slice(0, 3), ['Cargo receiver information', 'Where we deliver the cargo and when the full containers should be there. The carrier checks the address.'],
-  ['Releases and customs', 'Who gets the line and customs releases before we pick up the container.'], RB_HEAD[4]];
+  RB_HEAD[4]];
 /* demo of what the system reads from the booking confirmation, the arrival notice and container tracking */
 function rbParsed(r, o) {
   const exp = r.direction === 'Export';
@@ -10107,7 +10107,7 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
   const heads = exp ? RB_HEAD : RB_HEAD_IMPORT;
   const p = useMemo(() => rbParsed(r, o), [o.key]);
   const saved = sel.saved; // restored after a page reload
-  const [step, setStep] = useState(saved?.step ?? sel.step ?? 0); // sel.step: open on a step (demo)
+  const [step, setStep] = useState(Math.min(saved?.step ?? sel.step ?? 0, steps.length - 1)); // sel.step: open on a step (demo)
   const [form] = Form.useForm();
   const [entry, setEntry] = useState(saved?.entry || null); // how the booking is added: 'upload' (from the confirmation) | 'manual'
   const [file, setFile] = useState(saved?.file || null);       // Ocean Booking confirmation
@@ -10255,11 +10255,15 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
   );
 
   /* a card of the summary: title (+ Edit) over a line, solid lines between the fields */
-  const sumCard = (title, extra, items) => (
-    <BkSplit box title={title} extra={extra}>
+  const sumCard = (title, extra, items, gray) => (
+    <BkSplit box gray={gray} title={title} extra={extra}>
       {items.map((x, k) => <React.Fragment key={k}>{k > 0 && <Divider style={{ margin: 0 }} />}{x}</React.Fragment>)}
     </BkSplit>
   );
+  /* fields of a summary card, three in a row */
+  const sumRows = (fields) => range(Math.ceil(fields.length / 3), (i) => (
+    <Row key={i} gutter={[TOKEN.margin, TOKEN.marginSM]}>{fields.slice(i * 3, i * 3 + 3).map((x) => <Col span={8} key={x.key}>{x}</Col>)}</Row>
+  ));
   /* whole route of the booking: our drayage + the ocean legs from tracking / the confirmation */
   const routeRows = track === 'found' || file ? (() => {
     const pl = p.plan;
@@ -10443,7 +10447,7 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
         <Flex gap={TOKEN.marginXS}>
           <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM, width: 300 - TOKEN.padding, paddingLeft: TOKEN.padding, boxSizing: 'content-box' }}>Container Type</Text>
           <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM, width: 200 }}>Reference</Text>
-          <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM, width: 200 }}>Cargo weight per container kg <Text type="danger">*</Text></Text>
+          <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM, width: 200 }}>Cargo weight per container kg</Text>
         </Flex>
         <Flex vertical gap={TOKEN.marginXS}>
           {ctrList.map((t, i) => (
@@ -10597,44 +10601,7 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
       </BkBlock>
       </ConfigProvider>
     </Flex>,
-    /* 4 Releases and customs — Import only, the last step before the summary (spec: «to refine») */
-    ...(exp ? [] : [<Flex key="rel" vertical gap={TOKEN.marginXS}>
-        <BkBlock split title="Who gets the releases?">
-          <ConfigProvider theme={{ components: { Form: { labelFontSize: TOKEN.fontSizeSM, labelHeight: TOKEN.controlHeightSM, verticalLabelPadding: `0 0 ${TOKEN.paddingXXS}px` } } }}>
-          <Form.Item name="releases" initialValue="skypace" style={{ marginBottom: 0 }}>
-            <Radio.Group style={{ width: '100%' }} onChange={() => rerender((n) => n + 1)}>
-              <Flex gap={TOKEN.marginXS}>
-                {[['skypace', 'Skypace gets them', `We contact ${p.line} and your broker.`], ['me', 'My broker or I will send them', 'Upload the delivery order.']].map(([k, t, n]) => (
-                  <label key={k} className="qr-box" style={{ flex: 1, cursor: 'pointer', ...((v.releases || 'skypace') === k ? { borderColor: TOKEN.colorPrimary } : {}) }}>
-                    <Flex gap={TOKEN.marginXS} align="flex-start"><Radio value={k} /><Flex vertical style={{ flex: 1 }}><Text strong>{t}</Text><Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>{n}</Text></Flex></Flex>
-                  </label>
-                ))}
-              </Flex>
-            </Radio.Group>
-          </Form.Item>
-          </ConfigProvider>
-        </BkBlock>
-        <BkBlock split title="Name on the B/L (consignee)">
-          <Form.Item name="blName" initialValue="mine" style={{ marginBottom: 0 }}><Radio.Group options={[{ value: 'mine', label: v.party || 'Your company' }, { value: 'other', label: 'Another company' }]} onChange={() => rerender((n) => n + 1)} /></Form.Item>
-        </BkBlock>
-        <BkBlock split title="Customs broker">
-          <ConfigProvider theme={{ components: { Form: { labelFontSize: TOKEN.fontSizeSM, labelHeight: TOKEN.controlHeightSM, verticalLabelPadding: `0 0 ${TOKEN.paddingXXS}px` } } }}>
-          <Row gutter={TOKEN.margin}>
-            <Col span={8}><Form.Item name="broker" label="Company" style={{ marginBottom: 0 }}><Input placeholder="Broker company" /></Form.Item></Col>
-            <Col span={8}><Form.Item name="brokerEmail" label="Contact email" style={{ marginBottom: 0 }}><Input placeholder="Broker email" /></Form.Item></Col>
-            <Col span={8}><Form.Item name="brokerPhone" label="Phone" style={{ marginBottom: 0 }}><Input /></Form.Item></Col>
-          </Row>
-          </ConfigProvider>
-        </BkBlock>
-        <BkBlock split title="Before pickup we need">
-          <Row gutter={TOKEN.marginXS}>
-            {[[`Line release, ${p.line}`, -2], ['Customs release', -2], ['Terminal holds and fees', -1]].map(([t, d]) => (
-              <Col span={8} key={t}><div style={{ height: '100%', background: 'var(--ds-gray-1)', border: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}`, borderRadius: TOKEN.borderRadiusLG, padding: `${TOKEN.paddingSM}px ${TOKEN.padding}px` }}>{bkField(t, `By ${(v.release || r.release || NOW).add(d, 'day').format('ddd D MMM')}`)}</div></Col>
-            ))}
-          </Row>
-        </BkBlock>
-    </Flex>]),
-    /* 5 Summary, as the booking summary on the site: blocks with Edit, cards inside with fields under dashed lines */
+    /* 4 Summary, as the booking summary on the site: blocks with Edit, cards inside with fields under dashed lines */
     <Flex key="sum" vertical gap={TOKEN.marginXS}>
       <BkBlock split title="Ocean booking" extra={edit(0)}>
         <Row gutter={[TOKEN.marginXS, TOKEN.marginXS]}>
@@ -10648,14 +10615,18 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
         </Row>
       </BkBlock>
       <BkBlock split title="Locations" extra={edit(1)}>
-        <Row gutter={[TOKEN.marginXS, TOKEN.marginXS]}>
-          {[['cy', 'CY locations', 'Earliest release date'], ['cto', 'CTO locations', 'Earliest receiving date']].map(([k, l, dl]) => {
-            const list = (v[k] || []).filter((x) => x?.name);
-            return <Col span={12} key={k}>{sumCard(l, null, list.length ? list.flatMap((x, i) => [
-              bkField(`Yard Name${list.length > 1 ? ` ${i + 1}` : ''}`, x.name), bkField('Address', x.address),
-              ...(k === 'cy' ? [bkField('Container Quantity', x.qty ? String(x.qty) : null)] : []), bkField(dl, x.date ? fmt(x.date, true) : null)]) : [bkField('Yard Name', null)])}</Col>;
-          })}
-        </Row>
+        {/* gray cards one under another; a location is one row, the columns of CY and CTO line up */}
+        {[['cy', 'CY locations', 'Earliest release date'], ['cto', 'CTO locations', 'Earliest receiving date']].map(([k, l, dl]) => {
+          const list = (v[k] || []).filter((x) => x?.name);
+          return <React.Fragment key={k}>{sumCard(l, null, (list.length ? list : [{}]).map((x, i) => (
+            <Row key={i} gutter={[TOKEN.margin, TOKEN.marginSM]}>
+              <Col span={8}>{bkField(`Yard Name${list.length > 1 ? ` ${i + 1}` : ''}`, x.name)}</Col>
+              <Col span={7}>{bkField('Address', x.address)}</Col>
+              <Col span={5}>{bkField(dl, x.date ? fmt(x.date, true) : null)}</Col>
+              {k === 'cy' && <Col span={4}>{bkField('Container Quantity', x.qty ? String(x.qty) : null)}</Col>}
+            </Row>
+          )), true)}</React.Fragment>;
+        })}
       </BkBlock>
       <BkBlock split title="Cargo" extra={edit(2)}>
         <Table size="small" pagination={false} rowKey={(x, i) => i} dataSource={(v.cargo || []).filter(Boolean)}
@@ -10667,17 +10638,13 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
       </BkBlock>
       <BkBlock split title={exp ? 'Inland pickup information' : 'Inland delivery information'}>
         <Row gutter={[TOKEN.marginXS, TOKEN.marginXS]}>
-          <Col span={24}>{sumCard(exp ? 'Cargo supplier' : 'Cargo receiver', edit(3), [bkField('Company', v.partyOrg),
+          <Col span={24}>{sumCard(exp ? 'Cargo supplier' : 'Cargo receiver', edit(3), sumRows([bkField('Company', v.partyOrg),
             bkField('Address', [[v.partyAddr?.line1, v.partyAddr?.no].filter(Boolean).join(' '), v.partyAddr?.line2, v.partyAddr?.city, v.partyAddr?.state, v.partyAddr?.zip, QN_COUNTRY[v.partyAddr?.country] || v.partyAddr?.country].filter(Boolean).join(', ') || null),
-            bkField('Contact', [v.partyContact?.name, v.partyContact?.email, v.partyContact?.phone].filter(Boolean).join(', ') || null),
+            bkField('Contact', [v.partyContact?.name, v.partyContact?.email, v.partyContact?.phone?.replace(/ /g, '\u00a0')].filter(Boolean).join(', ') || null),
             bkField(exp ? 'Loading method' : 'Unloading method', v.method || r.method), bkField('Receiving method', (v.access || 'appt') === 'appt' ? 'Appointment' : 'First come, first served'),
             bkField(exp ? 'Positioning' : 'Delivery', (v.posMode || 'one') === 'one' ? (v.pos?.date ? `${v.pos.date.format('ddd D MMM')}${v.pos.time ? `, ${v.pos.time.format('HH:mm')}` : ''}, all containers` : null)
-              : ctrList.map((t, i) => { const x = (v.posList || [])[i]; return x?.date ? `#${i + 1} ${x.date.format('D MMM')}` : null; }).filter(Boolean).join(', ') || null), bkField('References', (v.partyRef || []).join(', ') || null), bkField('On behalf of', v.partyBehalf || r.customer), bkField('Additional details', v.partyNotes)])}</Col>
+              : ctrList.map((t, i) => { const x = (v.posList || [])[i]; return x?.date ? `#${i + 1} ${x.date.format('D MMM')}` : null; }).filter(Boolean).join(', ') || null), bkField('References', (v.partyRef || []).join(', ') || null), bkField('On behalf of', v.partyBehalf || r.customer), bkField('Additional details', v.partyNotes)]), true)}</Col>
           <Col span={24}>{sumCard('Additional details', edit(2), [bkField('Comment', v.notes)])}</Col>
-          {!exp && <Col span={24}>{sumCard('Releases and customs', edit(4), [
-            bkField('Who gets the releases?', v.releases === 'me' ? 'My broker or I will send them' : 'Skypace gets them'),
-            bkField('Name on the B/L (consignee)', v.blName === 'other' ? 'Another company' : v.party),
-            bkField('Customs broker', [v.broker, v.brokerEmail, v.brokerPhone].filter(Boolean).join(', ') || null)])}</Col>}
         </Row>
       </BkBlock>
       <BkBlock split title="Additional info" extra={edit(2)}>
@@ -10719,7 +10686,7 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
                 {step < steps.length - 1 ? <Button color="default" variant="solid" onClick={next}>Next</Button> : <Button color="default" variant="solid" onClick={() => onSubmit(o, total)}>Submit booking</Button>}
               </Flex>
             </Flex>
-            <Form form={form} layout="vertical" onValuesChange={() => rerender((n) => n + 1)}
+            <Form form={form} layout="vertical" requiredMark={false} onValuesChange={() => rerender((n) => n + 1)}
               initialValues={saved?.values || { cargo: [{}], boxes: r.boxes.map((b) => ({ ...b })), weights: [], cy: [], cto: [], party: r.customer && BK_ORGS[r.customer] ? r.customer : undefined }}>
               {content[step]}
             </Form>
