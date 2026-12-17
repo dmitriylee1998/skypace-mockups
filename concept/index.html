@@ -10335,8 +10335,8 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
           <BkBlock split title="Ocean booking">
             {bc && <Flex vertical align="flex-start" gap={TOKEN.marginXS}>
               {left > 0
-                ? <Alert type="warning" showIcon style={{ alignSelf: 'stretch' }} title={`We couldn't read ${left} ${left === 1 ? 'field' : 'fields'} in this file`}
-                    description="Fill in the highlighted fields, or upload a clearer file. You can also continue and add them later." />
+                ? <Alert type="warning" showIcon style={{ alignSelf: 'stretch', borderRadius: TOKEN.borderRadiusLG }}
+                    title={`We couldn't read ${left} ${left === 1 ? 'field' : 'fields'} in this file. Fill in what is highlighted now, or add it later.`} />
                 : <Text type="secondary">Filled from your booking confirmation. Check the fields, then continue.</Text>}
               <div style={{ alignSelf: 'stretch' }}>
                 <RbDocRow title="Booking confirmation" file={file} accept=".pdf,.eml,.msg,.png,.jpg"
