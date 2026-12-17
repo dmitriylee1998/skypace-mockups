@@ -6177,9 +6177,9 @@ const drSide = (s, customer) => {
     { key: 'overview', icon: <Ic n="truck" size={16} />, label: 'Overview' },
     { key: 'action', icon: <I.CompassOutlined />, label: 'Action center', children: [{ key: 'tasks', label: 'Tasks' }, { key: 'notifications', label: 'Notifications' }] },
     { key: 'details', icon: <Ic n="container" size={16} />, label: 'Details', children: [{ key: 'location', label: exp ? 'Pickup location' : 'Delivery location' }, { key: 'parties', label: 'Shipping parties' }, { key: 'cargo', label: 'Cargo' }, { key: 'containers', label: 'Containers' }, { key: 'documents', label: 'Documents' }] },
-    // Dispatches and Ocean information — only the partner; Transportation — only the customer (both show the route and ocean part)
+    // Dispatches — only the partner; Transportation — both roles (the route and the ocean part)
     !customer && { key: 'dispatches', icon: <I.FileTextOutlined />, label: 'Dispatches' },
-    { key: 'transport', icon: <I.GlobalOutlined />, label: customer ? 'Transportation' : 'Ocean information' },
+    { key: 'transport', icon: <I.GlobalOutlined />, label: 'Transportation' },
     { key: 'services', icon: <I.ControlOutlined />, label: 'Services' },
     { key: 'charges', icon: <I.DollarCircleOutlined />, label: 'Cost tracking' },
     { key: 'people', icon: <I.TeamOutlined />, label: 'People' },
@@ -6507,7 +6507,7 @@ function DrOverview({ s }) {
   );
 }
 
-/* ---------- Transportation / Ocean information (spec 5.8): route blocks on the left, tracking / ocean booking / cutoffs / free time on the right ---------- */
+/* ---------- Transportation (spec 5.8): route blocks on the left, tracking / ocean booking / cutoffs / free time on the right ---------- */
 function DrLocCard({ s, name, addr, fields, rows, note }) {
   const { token } = antd.theme.useToken(); const { Text } = Typography; const { Row, Col } = antd;
   const { customer } = useDr();
@@ -6605,7 +6605,7 @@ function drJourney(s, steps) {
   if (steps[1].done) return [`Arrived to ${city(s.terminalCity)}`, `${s.vessel} / ${s.voyage}`, s.qty, 'Arrived', f(steps[1].when)];
   return [`In transit to ${city(s.terminalCity)}`, `${s.vessel} / ${s.voyage}`, s.qty, 'ETA', f(steps[1].when)];
 }
-// Transportation / Ocean information (spec 5.8): the Planning route (PlanningRoute) without the ocean leg and the other drayage leg;
+// Transportation (spec 5.8): the Planning route (PlanningRoute) without the ocean leg and the other drayage leg;
 // export — Empty pickup → Loading location → Terminal (gate in, departure); import — Terminal (arrival, full pickup) → Unloading location → Empty returned
 function DrTransport({ s }) {
   const { token } = antd.theme.useToken(); const { Text } = Typography;
@@ -6623,8 +6623,13 @@ function DrTransport({ s }) {
   // import: a late vessel — warning and the past date under Arrival
   const arr = steps[1] && steps[1].when;
   const arrival = !exp && (x.delay
-    ? <Flex vertical><Flex align="center" gap={token.marginXXS}><I.ExclamationCircleFilled style={{ color: token.colorWarning }} aria-label="Delayed" /><Text>{f(arr.add(x.delay, 'day'))}</Text></Flex><Text type="secondary" delete style={{ fontSize: token.fontSizeSM }}>{f(arr)}</Text></Flex>
+    ? <Flex vertical><Flex align="center" gap={token.marginXXS}><I.ExclamationCircleOutlined style={{ color: token.colorWarning }} aria-label="Delayed" /><Text>{f(arr.add(x.delay, 'day'))}</Text></Flex><Text type="secondary" delete style={{ fontSize: token.fontSizeSM }}>{f(arr)}</Text></Flex>
     : f(arr));
+  // the same warning in the card head, so it is seen with the card collapsed
+  const arrivalText = !exp && `${steps[1].done ? 'ATA' : 'ETA'}: ${f(arr.add(x.delay || 0, 'day'))}`;
+  const arrivalHead = x.delay
+    ? <Flex key="arrival" component="span" align="center" gap={token.marginXXS}><I.ExclamationCircleOutlined style={{ color: token.colorWarning }} aria-label="Delayed" />{arrivalText}<Text type="secondary" delete style={{ fontSize: token.fontSizeSM }}>{f(arr)}</Text></Flex>
+    : arrivalText;
   const vv = `${s.vessel} / ${s.voyage}`;
   const stops = exp ? [
     { key: 'emptyPick', side: true, name: 'Empty pickup', sub: [`${n(steps[1])} gated out, Earliest release ${f(steps[1].when.add(-1, 'day'))}`],
@@ -6640,7 +6645,7 @@ function DrTransport({ s }) {
         { key: 'ocean', node: oceanNote },
       ] },
   ] : [
-    { key: 'term', name: `${s.terminal}, ${s.terminalCity}`, tag: tag(steps[3], 'Picked up', 'Picking up'), sub: [`${steps[1].done ? 'ATA' : 'ETA'}: ${f(arr.add(x.delay || 0, 'day'))}`, `Picked up: ${n(steps[3])}`],
+    { key: 'term', name: `${s.terminal}, ${s.terminalCity}`, tag: tag(steps[3], 'Picked up', 'Picking up'), sub: [arrivalHead, `Picked up: ${n(steps[3])}`],
       body: [
         { key: 'arr', title: 'Arrival', boxes: [['Arriving Transport', [['Vessel/Voyage', vv], [steps[1].done ? 'Actual Arrival' : 'Estimated Arrival', arrival]]]] },
         { key: 'ocean', node: oceanNote },
