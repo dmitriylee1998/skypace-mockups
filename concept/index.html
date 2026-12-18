@@ -2040,8 +2040,8 @@
 
 </style>
 <script src="design-system/theme.js?v=concept2"></script>
-<link rel="stylesheet" href="design-system/system.css?v=20261215" />
-<link rel="stylesheet" href="design-system/concept.css?v=187" />
+<link rel="stylesheet" href="design-system/system.css?v=20261218" />
+<link rel="stylesheet" href="design-system/concept.css?v=190" />
 </head>
 <body>
 <div id="root"></div>
@@ -2426,7 +2426,7 @@ function TopBar({ crumbs, navKey, shipmentMenu }) {
       <Button className="nav-toggle" type="text" size="small" icon={<I.MenuOutlined />} aria-label="Open navigation" onClick={() => setNav(true)} />
       {/* concept: global search on the left of the top bar, breadcrumbs move into the page panel */}
       <ShellCtx.Consumer>{({ palette }) => (
-        <Input className="topbar-search" size="small" readOnly onClick={palette} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') palette(); }} prefix={<I.SearchOutlined style={{ color: TOKEN.colorTextTertiary }} />} placeholder="Search" style={{ width: TOKEN.controlHeightLG * 7, cursor: 'pointer' }} />
+        <Input className="topbar-search" readOnly onClick={palette} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') palette(); }} prefix={<I.SearchOutlined style={{ color: TOKEN.colorTextTertiary }} />} placeholder="Search" style={{ width: TOKEN.controlHeightLG * 7, cursor: 'pointer' }} />
       )}</ShellCtx.Consumer>
       <Drawer open={nav} onClose={() => setNav(false)} placement="left" size={300} title={<a href={SKYPACE_SITE} aria-label="Skypace website"><img src="assets/skypace-logo-dark.svg" width="100" height="25" alt="Skypace" style={{ display: 'block' }} /></a>}
         className="nav-drawer" styles={{ body: { padding: '8px 0' } }}>
@@ -2438,15 +2438,15 @@ function TopBar({ crumbs, navKey, shipmentMenu }) {
           </>
         )}
       </Drawer>
-      <Flex className="topbar-actions" align="center" gap={TOKEN.marginLG}>
+      <Flex className="topbar-actions" align="center" gap={TOKEN.marginXS}>
         <Button type="text" size="small" className="hide-sm" icon={<I.StarOutlined />}>Feedback</Button>
-        <Button type="text" size="small" className="hide-sm" icon={<I.MessageOutlined />}>Ask</Button>
+        <Button type="text" size="small" className="hide-sm" icon={<I.MessageOutlined />}>Live chat</Button>
         <Dropdown trigger={['click']} placement="bottomRight" menu={{ items: [
           { key: 'profile', icon: <I.UserOutlined />, label: 'Profile' },
           { type: 'divider' },
           { key: 'logout', icon: <I.LogoutOutlined />, label: 'Log out', danger: true },
         ], onClick: ({ key }) => { if (key === 'logout') { signOut(); go('/auth/sign-in'); } else go('/profile'); } }}>
-          <button type="button" className="avatar-btn" aria-label="Account menu"><Avatar size={TOKEN.controlHeightSM} style={{ background: TOKEN.purple5, fontSize: TOKEN.fontSizeSM }}>V</Avatar></button>
+          <button type="button" className="avatar-btn" aria-label="Account menu"><Avatar size={TOKEN.controlHeightSM} style={{ background: TOKEN.colorTextPlaceholder }}>V</Avatar></button>
         </Dropdown>
       </Flex>
     </header>
@@ -9389,6 +9389,9 @@ const QN_COUNTRIES = Object.entries(QN_COUNTRY).map(([k, v]) => ({ value: k, lab
 const QN_ADDRESSES = ['15th Street, Brooklyn (NY), United States', '5 Księdza Jerzego Popiełuszki, Gdańsk, Poland', '1200 Harbor Bay Pkwy, Alameda (CA), United States', '88 Nanjing Road, Shanghai, China'];
 const QN_COMMODITIES = [['FAK', 'Freight All Kinds'], ['3201', 'Quebracho extract'], ['3201.90', 'Tanning extracts of vegetable origin'], ['02', 'Meat & edible offal'], ['8708', 'Bumpers, auto parts']];
 const QN_BOXES = [["20` ST", '20` Dry Standard', '22G0'], ["40` ST", '40` Dry Standard', '42G0'], ["40` HC", '40` Dry High Cube', '45G0'], ["45` HC", '45` Dry High Cube', 'L5G0']];
+/* Road: cargo weight per container above which a 3-axle chassis and the overweight fee apply (kg); null = TBD (no warning yet).
+   Spec also lists 45' ST, 20' RE, 40' RE as TBD. */
+const QN_OVERWEIGHT = { '20` ST': 20000, '40` ST': 22000, '40` HC': 22000, '45` HC': null };
 const QN_SERVICES = [['customsO', 'Export customs clearance'], ['customsD', 'Import customs clearance'], ['docs', 'Certificate of origin'], ['insurance', 'Cargo insurance']];
 /* saved requests: Recent / Favorites rows open /quote-shipments?requestId=… with the form prefilled (as QA) */
 const qnPort = (port) => ({ kind: 'Port', port, country: null, address: '', near: null });
@@ -9483,7 +9486,7 @@ function QnPlacePanel({ title, v, set, origin }) {
   );
 }
 
-function QnCargoPanel({ v, set }) {
+function QnCargoPanel({ v, set, road }) { // road: no Goods Value (drayage quote)
   const boxes = v.boxes;
   const setBox = (i, patch) => set({ boxes: boxes.map((b, j) => (j === i ? { ...b, ...patch } : b)) });
   const ready = !!v.commodity && boxes.some((b) => b.type);
@@ -9501,19 +9504,22 @@ function QnCargoPanel({ v, set }) {
               placeholder="Start searching a commodity by name (or HS code) or select from the list" optionFilterProp="label"
               options={QN_COMMODITIES.map(([value, label]) => ({ value, label: value === 'FAK' ? label : `${label} (${value})` }))} />
           </QnItem>
-          <QnItem label="Goods Value" extra="USD (optional)" style={{ width: 200 }}>
-            <InputNumber prefix="$" min={0} controls={false} value={v.value} onChange={(value) => set({ value })} style={{ width: '100%' }} />
-          </QnItem>
+          {!road && (
+            <QnItem label="Goods Value" extra="USD (optional)" style={{ width: 200 }}>
+              <InputNumber prefix="$" min={0} controls={false} value={v.value} onChange={(value) => set({ value })} style={{ width: '100%' }} />
+            </QnItem>
+          )}
           <Tooltip title="Add commodity"><Button type="dashed" icon={<I.PlusOutlined />} aria-label="Add commodity" /></Tooltip>
         </Flex>
       </Flex>
       <Flex vertical gap={TOKEN.marginXS}>
         <QnSection title="Containers" />
         {boxes.map((b, i) => (
-          <Flex key={i} gap={TOKEN.marginXS} align="flex-end">
+          <React.Fragment key={i}>
+          <Flex gap={TOKEN.marginXS} align="flex-end">
             <QnItem label={i ? null : 'Type'} style={{ flex: 1 }}>
               <Select value={b.type} onChange={(type) => setBox(i, { type })} placeholder="Choose a container type"
-                options={QN_BOXES.map(([value, label, code]) => ({ value, label: <Flex justify="space-between" gap={TOKEN.marginXS}><span>{label}</span><Typography.Text type="secondary">{code}</Typography.Text></Flex> }))} />
+                options={QN_BOXES.map(([value, label, code]) => ({ value, label: road ? label : <Flex justify="space-between" gap={TOKEN.marginXS}><span>{label}</span><Typography.Text type="secondary">{code}</Typography.Text></Flex> }))} />
             </QnItem>
             <QnItem label={i ? null : 'Quantity'} style={{ width: 96 }}>
               <InputNumber min={1} max={99} precision={0} controls={false} value={b.qty} onChange={(qty) => setBox(i, { qty })} style={{ width: '100%' }} />
@@ -9526,6 +9532,12 @@ function QnCargoPanel({ v, set }) {
                   onClick={() => set({ boxes: [...boxes, { type: null, qty: null, weight: null }] })} /></Tooltip>
               : <Tooltip title="Remove container"><Button type="text" icon={<I.DeleteOutlined />} aria-label="Remove container" onClick={() => set({ boxes: boxes.filter((_, j) => j !== i) })} /></Tooltip>}
           </Flex>
+          {road && QN_OVERWEIGHT[b.type] && b.weight > QN_OVERWEIGHT[b.type] && (
+            <Typography.Text type="warning" style={{ fontSize: TOKEN.fontSizeSM }}>
+              <I.ExclamationCircleOutlined /> Over {QN_OVERWEIGHT[b.type].toLocaleString('en-US')} kg: a 3-axle chassis and the overweight fee will be applied.
+            </Typography.Text>
+          )}
+          </React.Fragment>
         ))}
       </Flex>
       <Flex vertical gap={TOKEN.marginXS}>
@@ -9612,7 +9624,7 @@ const QnTrigger = React.forwardRef(({ icon, value, placeholder, active, error, g
 
 function QnRecentList({ title, icon, items, rowIcon, extra, onPick }) {
   return (
-    <Card style={{ flex: 1, minWidth: 0 }} styles={{ body: { padding: `${TOKEN.paddingSM}px ${TOKEN.padding}px` } }}>
+    <Card variant="borderless" className="qn-recent" style={{ flex: 1, minWidth: 0, background: 'transparent' }} styles={{ body: { padding: `${TOKEN.paddingSM}px ${TOKEN.padding}px` } }}>
       <Flex align="center" justify="space-between" gap={TOKEN.marginXS} style={{ minHeight: TOKEN.controlHeightSM, marginBottom: TOKEN.marginXS }}>
         <Typography.Text strong>{title}</Typography.Text>
         {extra}
@@ -9723,7 +9735,7 @@ function QnRoadAddressPanel({ v, set }) {
   const exp = v.direction === 'Export';
   return (
     <Flex vertical gap={TOKEN.margin} style={{ width: 388 }}>
-      <QnSection title={exp ? 'Pickup address' : 'Delivery address'} />
+      <QnSection title={exp ? 'Loading location' : 'Unloading location'} />
       <QnItem label="Country">
         <Select showSearch allowClear value={v.country} onChange={(country) => set({ country: country || null, port: null, ports: null, terminals: [] })} placeholder={exp ? 'Select a country to ship from' : 'Select a country to ship to'} options={QN_COUNTRIES} optionFilterProp="label" />
       </QnItem>
@@ -9731,18 +9743,14 @@ function QnRoadAddressPanel({ v, set }) {
         <AutoComplete value={v.address} placeholder="Start typing a street address or postcode" allowClear
           onChange={(address) => { const site = QN_ROAD_SITES.find((x) => x.address === address); set({ address: address || '', port: null, ports: null, terminals: [], ...(!v.country && site ? { country: site.country } : {}) }); }}
           options={QN_ROAD_SITES.filter((x) => (!v.country || x.country === v.country) && includesQ(v.address, x.address)).map((x) => ({ value: x.address }))} />
+        <Typography.Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>Non-residential only</Typography.Text>
       </QnItem>
       <QnItem label={exp ? 'Cargo ready date' : 'Cargo receiving date'}>
         <DatePicker value={exp ? v.date : v.receiving} onChange={(d) => set(exp ? { date: d, ...(d && v.cutoff && v.cutoff.isBefore(d, 'day') ? { cutoff: null } : {}) } : { receiving: d })} format="YYYY-MM-DD" placeholder="" style={{ width: '100%' }} />
       </QnItem>
       <QnItem label={exp ? 'Loading method' : 'Unloading method'}>
-        <Radio.Group value={v.method} onChange={(e) => set({ method: e.target.value, days: e.target.value === 'Drop and pick' ? v.days : null })} options={['Live load', 'Drop and pick']} />
+        <Radio.Group value={v.method} onChange={(e) => set({ method: e.target.value })} options={['Live load', 'Drop and pick']} />
       </QnItem>
-      {v.method === 'Drop and pick' && (
-        <QnItem label="Days at site" extra="(optional)" info="How many days the container stays at the site between drop and pick.">
-          <InputNumber min={1} max={30} precision={0} value={v.days} onChange={(days) => set({ days })} placeholder="Number of days" suffix="day(s)" style={{ width: '100%' }} />
-        </QnItem>
-      )}
     </Flex>
   );
 }
@@ -9881,6 +9889,7 @@ function qnRoadQuotes(r) {
         services: [], fees: [{ name: 'Documentation fee', value: 35, note: 'Per order, added once to the quote' }], dp };
       rates.acc = accItems;
       return { key: `${ti}-${ci}`, carrier: c, terminal: t, port: r.port, km, price: charges[0].total, dp, charges, acc, rates,
+        ftDays: ft || null,
         freeTime: ft ? [{ key: 'ft', name: city, text: [`Detention and demurrage at ${t}: ${ft} free days from container discharge or empty release, then charges of the terminal and the shipping line apply.`] }] : null,
         transit: km < 300 ? 'Same day' : `~ ${Math.ceil(km / 600)} day(s)`, days: km < 300 ? 0 : Math.ceil(km / 600),
         code: `DR${(hashStr(c + t) % 900000 + 100000)}`, bookBy: NOW.startOf('day').add(7 + Math.round(rnd() * 20), 'day') };
@@ -9905,10 +9914,10 @@ function QnRoadCharges({ rates }) {
   const total = lines.reduce((n, l) => n + l.value, 0);
   const line = (l) => (
     <Flex key={l.label} align="baseline" gap={TOKEN.marginXS}>
-      <Text>{l.label}</Text>
+      <Text style={{ fontSize: TOKEN.fontSizeLG }}>{l.label}</Text>
       <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>{l.note}</Text>
       <span style={{ flex: 1 }} />
-      <Text>{money(l.value)}</Text>
+      <Text style={{ fontSize: TOKEN.fontSizeLG }}>{money(l.value)}</Text>
     </Flex>
   );
   return (
@@ -9928,7 +9937,7 @@ function QnRoadCharges({ rates }) {
         <Flex align="baseline">
           <Text strong>Quote total</Text>
           <span style={{ flex: 1 }} />
-          <Text strong style={{ fontSize: TOKEN.fontSizeLG }}>{money(total)}</Text>
+          <Text strong>{money(total)}</Text>
         </Flex>
       </Flex>
     </Flex>
@@ -9948,7 +9957,27 @@ function QnRoadAcc({ rates }) {
       <ConfigProvider theme={IN_BLOCK_TABLE}>
         <Table className="in-block" size="small" pagination={false} rowKey="name" columns={columns} dataSource={rates.acc} />
       </ConfigProvider>
-      <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>Charged only if they apply to the shipment, not included in the quote total.</Text>
+    </Flex>
+  );
+}
+/* Road quote Details, Free Time tab: same table as Charges (detention / demurrage at the terminal) */
+function QnRoadFree({ o }) {
+  const { Text } = Typography;
+  const rows = [
+    { name: 'Detention', at: o.terminal, from: 'Empty release', days: o.ftDays },
+    { name: 'Demurrage', at: o.terminal, from: 'Container discharge', days: o.ftDays },
+  ];
+  const columns = [
+    { title: 'Free time', dataIndex: 'name' },
+    { title: 'Location', dataIndex: 'at', width: 220 },
+    { title: 'Starts from', dataIndex: 'from', width: 180 },
+    { title: 'Free days', dataIndex: 'days', width: 120, align: 'right', render: (d) => `${d} days` },
+  ];
+  return (
+    <Flex vertical gap={TOKEN.marginSM} style={{ paddingTop: TOKEN.paddingXS }}>
+      <ConfigProvider theme={IN_BLOCK_TABLE}>
+        <Table className="in-block" size="small" pagination={false} rowKey="name" columns={columns} dataSource={rows} />
+      </ConfigProvider>
     </Flex>
   );
 }
@@ -9959,31 +9988,36 @@ function RoadQuoteCard({ o, r, onSelect }) {
   const exp = r.direction === 'Export';
   const from = exp ? shortPlace(r.address) : o.terminal;
   const to = exp ? o.terminal : shortPlace(r.address);
-  const start = exp ? r.date : r.receiving;
-  const end = start ? start.add(o.days, 'day') : null;
-  const fmt = (d, t) => (d ? d.format(t ? 'D MMM, HH:mm' : 'D MMM') : 'TBD');
+  const routeLine = { flex: 1, height: TOKEN.lineWidth, background: TOKEN.colorBorder };
+  const routeDot = { width: TOKEN.sizeXS, height: TOKEN.sizeXS, borderRadius: '50%', background: TOKEN.colorBorder, flex: 'none' };
   const tabs = [
     { key: 'charges', label: 'Charges', children: <QnRoadCharges rates={o.rates} /> },
     { key: 'acc', label: 'Accessorials/Penalty Charges', children: <QnRoadAcc rates={o.rates} /> },
-    ...(o.freeTime ? [{ key: 'free', label: 'Free Time', children: <QrFreeTime items={o.freeTime} /> }] : []),
+    ...(o.ftDays ? [{ key: 'free', label: 'Free Time', children: <QnRoadFree o={o} /> }] : []),
   ];
   return (
     <article className="qr-card">
       <div className="qr-main">
-        <Flex vertical gap={TOKEN.marginXS} className="qr-left">
-          <Flex align="center" gap={TOKEN.marginXS} wrap>
-            <span style={{ width: TOKEN.controlHeightLG, height: TOKEN.controlHeightLG, borderRadius: '50%', background: TOKEN.colorFillTertiary, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><Ic n="logo" size={24} /></span>
-            <Text style={{ fontSize: TOKEN.fontSizeLG }}>{o.carrier}</Text>
-            <Tag>{o.code}</Tag>
+        <Flex vertical gap={TOKEN.margin} className="qr-left">
+          <Flex align="center" gap={TOKEN.marginXS}>
+            <Ic n="logo" size={TOKEN.sizeXL} />
+            <Text style={{ fontSize: TOKEN.fontSizeLG, lineHeight: TOKEN.lineHeightLG }}>{o.carrier}</Text>
             <span style={{ flex: 1 }} />
-            {o.dp && <Tag color="gold">Drop and pick: price TBD</Tag>}
             <Tag>Book by: {o.bookBy.format('D MMM')}</Tag>
             <Tooltip title="Print quote"><Button type="text" size="small" icon={<I.PrinterOutlined />} aria-label="Print quote" onClick={() => window.print()} /></Tooltip>
           </Flex>
-          <div className="iq-route">
-            <div className="iq-heads"><span>{from}</span><span /><span>{to}</span></div>
-            <div className="iq-time"><b>{fmt(start)}</b><span className="iq-line"><i /><span className="iq-mid"><span className="iq-km">{`${o.km.toLocaleString('en-US')} km`}</span>{o.transit}</span><i /></span><b>{fmt(exp ? start && start.add(o.days, 'day') : end)}</b></div>
-          </div>
+          {/* Figma RD / Quote card: place names, then a line with the distance; dots mark both ends of the route */}
+          <Flex vertical gap={TOKEN.marginXS}>
+            <Flex justify="space-between" gap={TOKEN.margin}>
+              <Text strong>{from}</Text>
+              <Text strong style={{ textAlign: 'right' }}>{to}</Text>
+            </Flex>
+            <Flex align="center" gap={TOKEN.marginXS}>
+              <Flex align="center" flex={1}><span style={routeDot} /><span style={routeLine} /></Flex>
+              <Text style={{ fontSize: TOKEN.fontSizeSM, color: TOKEN.colorTextDescription, whiteSpace: 'nowrap' }}>{`~${o.km.toLocaleString('en-US')} km`}</Text>
+              <Flex align="center" flex={1}><span style={routeLine} /><span style={routeDot} /></Flex>
+            </Flex>
+          </Flex>
         </Flex>
         <Flex vertical gap={TOKEN.marginXS} justify="center" className="qr-side">
           <Flex align="center" justify="center" gap={TOKEN.marginXXS}>
@@ -10239,7 +10273,20 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
     /* 0 Ocean booking: first the choice — upload the confirmation (the form is filled from it) or fill in manually */
     <Flex key="ob" vertical gap={TOKEN.marginXS}>
       {!(entry === 'upload' && file) && <BkBlock split title="How do you want to add the booking?">
-        {/* left: upload the confirmation (main way, the form is filled from it); right: enter it by hand */}
+        {/* manual chosen: the choice shrinks to one line, uploading the confirmation is still one click away */}
+        {entry === 'manual' ? (
+          <Flex align="center" gap={TOKEN.marginSM} style={{ padding: `${TOKEN.paddingXS}px ${TOKEN.padding}px`, borderRadius: TOKEN.borderRadiusLG, background: 'var(--ds-gray-1)', border: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}` }}>
+            <I.EditOutlined style={{ color: TOKEN.colorTextSecondary }} />
+            <Flex vertical style={{ flex: 1, minWidth: 0 }}>
+              <Text strong>Entering it myself</Text>
+              <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>Or upload the booking confirmation and we fill in this step for you.</Text>
+            </Flex>
+            <Upload maxCount={1} showUploadList={false} accept=".pdf,.eml,.msg,.png,.jpg"
+              beforeUpload={(f) => { setEntry('upload'); upload('file', f.name); setChoiceErr(null); return false; }}>
+              <Button icon={<I.UploadOutlined />}>Upload confirmation</Button>
+            </Upload>
+          </Flex>
+        ) : (
         <Row gutter={TOKEN.marginXS}>
           <Col span={12}>
             <Upload.Dragger maxCount={1} showUploadList={false} accept=".pdf,.eml,.msg,.png,.jpg"
@@ -10266,6 +10313,7 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
             </Flex>
           </Col>
         </Row>
+        )}
         {choiceErr && <Text type="danger">{choiceErr}</Text>}
       </BkBlock>}
       {(entry === 'manual' || (entry === 'upload' && file)) && (() => {
@@ -10601,8 +10649,8 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
   ];
 
   const sum = [
-    ['Direction', r.direction], [exp ? 'Pickup address' : 'Port/Ramp', exp ? shortPlace(r.address) : `${o.terminal}, ${shortPlace(o.port || r.port)}`],
-    [exp ? 'Port/Ramp' : 'Delivery address', exp ? `${o.terminal}, ${shortPlace(o.port || r.port)}` : shortPlace(r.address)],
+    ['Direction', r.direction], [exp ? 'Loading location' : 'Port/Ramp', exp ? shortPlace(r.address) : `${o.terminal}, ${shortPlace(o.port || r.port)}`],
+    [exp ? 'Port/Ramp' : 'Unloading location', exp ? `${o.terminal}, ${shortPlace(o.port || r.port)}` : shortPlace(r.address)],
     [exp ? 'Pickup date' : 'Delivery date', fmt(exp ? r.date : r.receiving)], ['Carrier', o.carrier],
     ['Containers', boxes.filter(Boolean).map((b) => `${b.type} × ${b.qty}`).join(', ')],
   ];
@@ -10777,13 +10825,13 @@ function QuoteNewRequest({ request, query }) {
   const exp = r.direction === 'Export';
   const roadDate = exp ? r.date : r.receiving;
   const cargoField = { key: 'cargo', label: 'Cargo | Containers | Services', el: (
-    <Popover key="cargo" {...pop('cargo', <QnCargoPanel v={v.cargo} set={patch('cargo')} />, 'bottom')}>
+    <Popover key="cargo" {...pop('cargo', <QnCargoPanel v={v.cargo} set={patch('cargo')} road={mode === 'Road'} />, 'bottom')}>
       <QnTrigger icon={<Ic n="container" size={16} />} value={cargoValue} placeholder="What are you shipping?" active={open === 'cargo'} />
     </Popover>) };
-  const payField = (hideDirection) => ({ key: 'pay', label: 'Payment Details', el: (
+  const payField = (hideDirection) => ({ key: 'pay', label: 'Customer', el: (
     <Popover key="pay" {...pop('pay', mode === 'Road' ? <QnRoadCustomerPanel v={v.pay} set={(p) => { patch('pay')(p); setErr((e) => ({ ...e, pay: null })); }} error={err.pay} onDone={() => setOpen(null)} />
       : <QnPayPanel v={v.pay} set={patch('pay')} request={hideDirection} error={err.pay} />, 'bottomRight')}>
-      <QnTrigger icon={<I.AppstoreOutlined />} value={hideDirection && mode === 'Road' ? v.pay.customer : payValue} placeholder={mode === 'Road' ? 'Customer' : 'Payment details'} active={open === 'pay'} error={err.pay} />
+      <QnTrigger icon={<I.UserOutlined />} value={hideDirection && mode === 'Road' ? v.pay.customer : payValue} placeholder="Select customer" active={open === 'pay'} error={err.pay} />
     </Popover>) });
   const fields = mode === 'Ocean' ? [
     { key: 'from', label: 'Origin', el: (
@@ -10800,7 +10848,7 @@ function QuoteNewRequest({ request, query }) {
       <Popover key="dir" {...pop('dir', <QnDirectionPanel v={r} set={patch('road')} />)}>
         <QnTrigger grow={0.35} icon={exp ? <I.UploadOutlined /> : <I.DownloadOutlined />} value={r.direction} active={open === 'dir'} />
       </Popover>) },
-    { key: 'road', label: exp ? 'Pickup address' : 'Delivery address', el: (
+    { key: 'road', label: exp ? 'Loading locations' : 'Unloading locations', el: (
       <Popover key="road" {...pop('road', <QnRoadAddressPanel v={r} set={(p) => { patch('road')(p); if (p.address) setErr((e) => ({ ...e, road: null })); }} />)}>
         <QnTrigger icon={<I.EnvironmentOutlined />} value={r.address ? [shortPlace(r.address), roadDate && roadDate.format('D MMM'), r.method === 'Drop and pick' && 'Drop and pick'].filter(Boolean).join(' | ') : null}
           placeholder={exp ? 'Where do we pick up?' : 'Where do we deliver?'} active={open === 'road'} error={err.road} />
@@ -18894,7 +18942,7 @@ function resolvePage(path, query, role) {
 const SAMPLE_QS = 'mode=FCL&from=Oakland%2C+CA%2C+US&to=Gdansk%2C+PL&c=20STx2%2C40STx1&k=Bumpers&s=&d=Export&t=30+Days+%28Net%29&cu=Tesla+Inc';
 const QR_SAMPLE_QS = 'mode=FCL&from=11201%2C+New+York+%28NY%29%2C+United+States&to=Gdynia%2C+PL&c=40STx2&k=020220&s=&d=Export&t=30+Days+%28Net%29&cu=Tesla+Inc';
 // Figma frames → routes, used by the screens switcher
-const PAGE_SCREENS = [
+const ALL_PAGE_SCREENS = [
   ['9153:89016', 'Overview', '/overview'], ['9153:89246', 'Action Center · Tasks', '/action-center/tasks'],
   ['9153:89643', 'Action Center · Notifications', '/action-center/notifications'], ['9153:89816', 'Quote requests', '/quote-requests'],
   ['9153:90399', 'Guest bookings', '/guest-bookings'], ['9153:92669', 'Dispatches', '/dispatches'], ['9153:90635', 'Shipments', '/shipments'],
@@ -18939,6 +18987,16 @@ const PAGE_SCREENS = [
   ['—', 'Quote shipments · request', '/quote-shipments?requestId=30711'],
   ['139182:17581', 'Quote shipments · results', '/quote-shipments?' + QR_SAMPLE_QS],
 ];
+// «Figma screens» lists only screens the menus can't reach (states, flows, deep links); pages from the global menu,
+// the account menu, the rates menu, the shipment menu and the auth flow (Sign in links to the rest) are left out
+const navKeys = (items) => items.flatMap((it) => [it.key, ...(it.children ? navKeys(it.children) : [])]);
+const MENU_REACHABLE = new Set([
+  ...navKeys(NAV), '/rates/ocean-rates', '/quote-shipments',
+  '/profile', '/profile?tab=users', '/profile?tab=departments',
+  '/auth/forgot', '/auth/reset', '/auth/sign-up', '/auth/verify',
+  CONTAINERS_PATH, SO_PATH, DISPATCH_PATH + '?f=0', IP_PATH + '/locations?tab=empty',
+]);
+const PAGE_SCREENS = ALL_PAGE_SCREENS.filter(([, , to]) => !MENU_REACHABLE.has(to));
 
 
 
@@ -19133,14 +19191,16 @@ function searchIndex(dos) {
     const name = `${s.customer}, ${searchCity(s.origin)} to ${searchCity(s.dest)}`; const bn = s.id === SHIPMENT_ID ? '0275' : s.bn;
     // the note shows the two ports, from and to, as the Origin / Destination columns of the shipments list
     const [pol, pod] = SEARCH_PORTS[s.id] || [s.origin, s.dest];
-    return { kind: 'ship', id: s.id, label: s.id, note: <>{pol} <SearchChevron /> {pod}</>, tag: s.status,
+    // …and the first container (Figma GS / Search item: «Port Newark, US › Cat Lai, VN, MSCU4654654»)
+    const ctr = (SEARCH_CTRS[s.id] || [])[0];
+    return { kind: 'ship', id: s.id, label: s.id, note: <>{pol} <SearchChevron /> {pod}{ctr ? `, ${ctr}` : ''}</>, noteHas: ctr ? [ctr] : [], tag: s.status,
       fields: [['Shipment ID', s.id], ['Name', name], ['Booking number', bn && `BN ${bn}`], ['References', (SHIP_QUICK[s.id] || {}).refs], ...(SEARCH_CTRS[s.id] || []).map((c) => ['Container', c])],
       run: () => (s.id === SHIPMENT_ID ? go(SO_PATH) : openShipment(s.id)) };
   });
   const orders = dos.map((r) => ({ kind: 'do', id: r.id, label: doNo(r.id), note: null, match: r.container === 'Not assigned' ? null : ['Container', r.container], tag: r.st === 'progress' ? 'Picked up at site' : DO_STATUS_LABEL[r.st],
     fields: [['Dispatch order', doNo(r.id)], ['Container', r.container === 'Not assigned' ? null : r.container]],
     run: () => { if (!r.own) doEnsureForeign(r); go(`${DISPATCH_PATH}/${r.id}`); } }));
-  const invs = invoices(false).map((x, i) => ({ kind: 'inv', id: x.id, label: x.id, note: `${x.party}, ${x.shipment}`, tag: x.status,
+  const invs = invoices(false).map((x, i) => ({ kind: 'inv', id: x.id, label: x.id, note: x.shipment, tag: x.status,
     fields: [['ID', String(48210 + i)], ['Number', x.id]], run: () => go(SHIPMENT_PATH + '/accounting/invoices/' + x.id) }));
   const orgs = uniq(['Maxton Shipping', ...ACCOUNT_CUSTOMERS.map((c) => c.company)]).map((name) => {
     // Maxton Shipping is your own organization, even where the customer list has it too
@@ -19158,8 +19218,15 @@ function searchIndex(dos) {
   return [...ships, ...orders, ...invs, ...orgs, ...members, ...companies, ...contacts];
 }
 // last RFQs, as Recent searches on the quote page: lane, container and cargo
-const recentRfqs = () => [...store.get('skypace.lists.rates-requests', RR_SEED)].sort((x, y) => (+y.id || 0) - (+x.id || 0)).slice(0, 3).map((r) => ({ key: 'rfq' + r.id, icon: <I.FileSearchOutlined />, label: <>{searchCity(r.origin)} <SearchChevron /> {searchCity(r.dest)}</>,
-  note: `${r.container}, ${r.cargo}`, tag: r.status, run: () => go(`${RR_PATH}/${r.id}`) }));
+const rfqItem = (r) => ({ key: 'rfq' + r.id, icon: <I.FileSearchOutlined />, label: <>{searchCity(r.origin)} <SearchChevron /> {searchCity(r.dest)}</>,
+  note: `${r.container}, ${r.cargo}`, run: () => go(`${RR_PATH}/${r.id}`) });
+const recentRfqs = () => [...store.get('skypace.lists.rates-requests', RR_SEED)].sort((x, y) => (+y.id || 0) - (+x.id || 0)).slice(0, 3).map(rfqItem);
+
+// favorite RFQs (ids), shown under Recent RFQs while the field is empty
+const RFQ_FAVORITES_KEY = 'skypace.rfq-favorites';
+const RFQ_FAVORITES_SEED = [1790, 1787, 1786];
+const favoriteRfqs = () => { const ids = store.get(RFQ_FAVORITES_KEY, RFQ_FAVORITES_SEED); const list = store.get('skypace.lists.rates-requests', RR_SEED);
+  return ids.map((id) => list.find((r) => +r.id === +id)).filter(Boolean).map((r) => ({ ...rfqItem(r), key: 'fav' + r.id })); };
 
 function CommandPalette({ open, onClose }) {
   const { Text } = Typography;
@@ -19181,7 +19248,7 @@ function CommandPalette({ open, onClose }) {
   // a hit on a field other than the label shows that field in the note
   const toItem = (o) => {
     const hit = term && o.fields.find(([, v]) => v && has(v));
-    const other = hit && hit[1] !== o.label && !(typeof o.note === 'string' && o.note.includes(hit[1])) && !(o.kind === 'ship' && hit[0] === 'Name');
+    const other = hit && hit[1] !== o.label && !(typeof o.note === 'string' && o.note.includes(hit[1])) && !(o.noteHas || []).includes(hit[1]) && !(o.kind === 'ship' && hit[0] === 'Name');
     // the note stays; the field that matched follows it with its icon (a dispatch order always shows its container)
     const match = other ? hit : o.match;
     return { key: o.kind + o.id, icon: SEARCH_KINDS[o.kind][1], label: o.label, note: o.note, match, tag: o.tag, run: () => { if (RECENT_KINDS.includes(o.kind)) trackRecent(o.kind, o.id); o.run(); } };
@@ -19190,7 +19257,7 @@ function CommandPalette({ open, onClose }) {
   const SEARCH_MAX = 5;
   const found = term ? Object.keys(SEARCH_KINDS).map((k) => { const all = index.filter((o) => o.kind === k && o.fields.some(([, v]) => v && has(v))); return [SEARCH_KINDS[k][0], all.slice(0, SEARCH_MAX).map(toItem), all.length - SEARCH_MAX]; }) : [];
   const recent = term ? [] : store.get(RECENT_ITEMS_KEY, RECENT_SEED).filter(([k]) => RECENT_KINDS.includes(k)).map(([k, id]) => index.find((o) => o.kind === k && o.id === id)).filter(Boolean).slice(0, 3).map(toItem);
-  const groups = [['Recently viewed', recent], ['Recent RFQs', term ? [] : recentRfqs()], ...found].filter(([, l]) => l.length);
+  const groups = [['Recently viewed', recent], ['Recent RFQs', term ? [] : recentRfqs()], ['Favorites', term ? [] : favoriteRfqs()], ...found].filter(([, l]) => l.length);
   const flat = groups.flatMap(([, l]) => l);
   const run = (item) => { if (!item) return; onClose(); item.run(); };
   const onKey = (e) => {
@@ -19200,13 +19267,14 @@ function CommandPalette({ open, onClose }) {
   };
   let n = -1;
   const pad = TOKEN.paddingXS;
+  const padTop = TOKEN.paddingXXS + TOKEN.lineWidthBold;
   return (
     <Modal open={open} onCancel={onClose} footer={null} closable={false} className="cmdk-modal" width={at && !wide ? at.width + pad * 2 : TOKEN.controlHeightLG * 17} destroyOnHidden transitionName=""
       styles={{ body: { padding: 0 }, container: { padding: 0, overflow: 'hidden', background: TOKEN.colorBgElevated, borderRadius: TOKEN.borderRadiusLG }, mask: { background: TOKEN.colorBgMask } }}
-      style={at ? { top: at.top - pad, left: at.left - pad, margin: 0, paddingBottom: 0 } : { top: TOKEN.controlHeightLG * 3 }}>
+      style={at ? { top: at.top - padTop, left: at.left - pad, margin: 0, paddingBottom: 0 } : { top: TOKEN.controlHeightLG * 3 }}>
       {/* one white block: the field (stays where the topbar field is) and the results under it */}
-      <div style={{ padding: pad }}>
-        <Input autoFocus size="small" value={q} onChange={(e) => { setQ(e.target.value); setI(0); }} onKeyDown={onKey}
+      <div style={{ padding: pad, paddingTop: padTop }}>
+        <Input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setI(0); }} onKeyDown={onKey}
           prefix={<I.SearchOutlined style={{ color: TOKEN.colorTextTertiary }} />} placeholder="Search shipments, orders, invoices, people, pages…"
  />
       </div>

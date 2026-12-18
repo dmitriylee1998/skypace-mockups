@@ -338,6 +338,10 @@ table, .ant-table-wrapper, .ant-table, .ant-table-container, .ant-table-content,
   box-shadow:none !important;
   text-shadow:none !important;
 }
+/* Exception: dropdowns keep the antd elevation (boxShadowSecondary). */
+:is(.ant-select-dropdown, .ant-dropdown .ant-dropdown-menu, .ant-picker-dropdown .ant-picker-panel-container, .ant-cascader-dropdown, .ant-mentions-dropdown):not(#_) {
+  box-shadow:var(--ant-box-shadow-secondary) !important;
+}
 :where(button, a, input, textarea, select, [tabindex]):focus-visible {
   outline:2px solid var(--ds-primary-border);
   outline-offset:2px;

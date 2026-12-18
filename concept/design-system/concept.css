@@ -55,7 +55,7 @@
 
 /* ---------- top bar ---------- */
 .app.concept .main { margin-left: 0; padding: 0; gap: var(--ds-space-xs); min-height: 0; }
-.app.concept .topbar { height: var(--ds-control-height-sm); padding: 0 var(--ds-space) 0 0; flex: none; }
+.app.concept .topbar { height: var(--ds-control-height); padding: 0 var(--ds-space) 0 0; flex: none; }
 .app.concept .topbar-actions .ant-btn { width: auto; }
 .app.concept .topbar-actions .ant-btn-text { color: var(--ant-color-text-secondary); padding-inline: 0; }
 .app.concept .topbar-actions .ant-btn-text:hover { color: var(--ant-color-text); background: transparent; }
@@ -118,6 +118,8 @@
 .app.concept .topbar-search .ant-input { cursor: pointer; }
 /* topbar search and the palette that grows from it: 6 = radius-sm + radius-xs (no 6px token) */
 .app.concept .topbar-search { border-radius: calc(var(--ds-radius-sm) + var(--ds-radius-xs)); }
+/* Figma C3 / Topbar: the field is outlined with colorSplit until hovered */
+.app.concept .topbar-search:not(:hover):not(:focus-within) { border-color: var(--ant-color-split); }
 
 /* command palette: grows from the topbar search field (width only) */
 .cmdk-modal { transition: width 260ms cubic-bezier(.2,.8,.2,1); }
@@ -753,3 +755,6 @@
   padding: var(--ds-space-sm) var(--ds-space) !important; border: var(--ant-line-width) solid var(--ds-border-secondary) !important; border-top: var(--ant-line-width) solid var(--ds-border-secondary) !important;
 }
 .app.concept .panel-body .cargo-details .do-fields-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ds-space); }
+
+/* Quote shipment: Recent / Favorites lie right on the panel, no block (2026-12-18) */
+.app.concept .panel-body .ant-card.qn-recent:not(#_) { border: 0 !important; background: transparent; }
