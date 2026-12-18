@@ -9533,8 +9533,8 @@ function QnCargoPanel({ v, set, road }) { // road: no Goods Value (drayage quote
               : <Tooltip title="Remove container"><Button type="text" icon={<I.DeleteOutlined />} aria-label="Remove container" onClick={() => set({ boxes: boxes.filter((_, j) => j !== i) })} /></Tooltip>}
           </Flex>
           {road && QN_OVERWEIGHT[b.type] && b.weight > QN_OVERWEIGHT[b.type] && (
-            <Typography.Text type="warning" style={{ fontSize: TOKEN.fontSizeSM }}>
-              <I.ExclamationCircleOutlined /> Over {QN_OVERWEIGHT[b.type].toLocaleString('en-US')} kg: a 3-axle chassis and the overweight fee will be applied.
+            <Typography.Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>
+              <I.ExclamationCircleOutlined style={{ color: TOKEN.colorWarning }} /> Over {QN_OVERWEIGHT[b.type].toLocaleString('en-US')} kg: a 3-axle chassis and the overweight fee will be applied.
             </Typography.Text>
           )}
           </React.Fragment>
@@ -9739,11 +9739,10 @@ function QnRoadAddressPanel({ v, set }) {
       <QnItem label="Country">
         <Select showSearch allowClear value={v.country} onChange={(country) => set({ country: country || null, port: null, ports: null, terminals: [] })} placeholder={exp ? 'Select a country to ship from' : 'Select a country to ship to'} options={QN_COUNTRIES} optionFilterProp="label" />
       </QnItem>
-      <QnItem label="Warehouse/factory address or postcode">
+      <QnItem label="Warehouse/factory address or postcode" info="Non-residential only">
         <AutoComplete value={v.address} placeholder="Start typing a street address or postcode" allowClear
           onChange={(address) => { const site = QN_ROAD_SITES.find((x) => x.address === address); set({ address: address || '', port: null, ports: null, terminals: [], ...(!v.country && site ? { country: site.country } : {}) }); }}
           options={QN_ROAD_SITES.filter((x) => (!v.country || x.country === v.country) && includesQ(v.address, x.address)).map((x) => ({ value: x.address }))} />
-        <Typography.Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>Non-residential only</Typography.Text>
       </QnItem>
       <QnItem label={exp ? 'Cargo ready date' : 'Cargo receiving date'}>
         <DatePicker value={exp ? v.date : v.receiving} onChange={(d) => set(exp ? { date: d, ...(d && v.cutoff && v.cutoff.isBefore(d, 'day') ? { cutoff: null } : {}) } : { receiving: d })} format="YYYY-MM-DD" placeholder="" style={{ width: '100%' }} />
@@ -9809,7 +9808,7 @@ function QnRoadPortImport({ v, set }) {
               <Flex vertical style={{ flex: 1, minWidth: 0 }}>
                 <Typography.Text ellipsis>{o.kind === 'port' ? o.port.label : o.label}</Typography.Text>
                 {o.whole ? <Typography.Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>Already included with {shortPlace(o.port.value)}</Typography.Text>
-                  : o.kind === 'port' && o.port.dist ? <Typography.Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>{o.port.dist} from the {v.direction === 'Export' ? 'pickup' : 'delivery'} address</Typography.Text> : null}
+                  : o.kind === 'port' && o.port.dist ? <Typography.Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>{o.port.dist} from the {v.direction === 'Export' ? 'loading' : 'unloading'} location</Typography.Text> : null}
               </Flex>
               <Button size="small" color={on || o.whole ? 'primary' : 'default'} variant="filled" icon={on || o.whole ? <I.CheckOutlined /> : <I.PlusOutlined />} tabIndex={-1} />
             </Flex>
@@ -9888,6 +9887,11 @@ function qnRoadQuotes(r) {
         transport: [['Drayage linehaul', line], ['Fuel surcharge (18%)', fuel], [`Terminal gate fee, ${t}`, gate]].map(([name, v]) => ({ name, values: boxes.map(() => v) })),
         services: [], fees: [{ name: 'Documentation fee', value: 35, note: 'Per order, added once to the quote' }], dp };
       rates.acc = accItems;
+      rates.penalty = [
+        { name: 'Dry run (truck ordered, container not ready)', unit: 'per trip', value: country === 'PL' ? 120 : 250 },
+        { name: 'Missed appointment', unit: 'per container', value: country === 'PL' ? 80 : 150 },
+        { name: 'Late cancellation (less than 24 hours)', unit: 'per order', value: country === 'PL' ? 100 : 200 },
+      ];
       return { key: `${ti}-${ci}`, carrier: c, terminal: t, port: r.port, km, price: charges[0].total, dp, charges, acc, rates,
         ftDays: ft || null,
         freeTime: ft ? [{ key: 'ft', name: city, text: [`Detention and demurrage at ${t}: ${ft} free days from container discharge or empty release, then charges of the terminal and the shipping line apply.`] }] : null,
@@ -9896,89 +9900,111 @@ function qnRoadQuotes(r) {
     }).sort((a, b) => a.price - b.price),
   }));
 }
-/* Road quote Details, Charges tab: one rate table (charge per container type, total per container),
-   then how the quote price is made: containers × total + per-quote fees = quote total (same number as on the card) */
-function QnRoadCharges({ rates }) {
+/* Road quote Details, Charges tab: one table: per container type (value per container, × qty in the head),
+   charges per shipment, Total; groups Transportation / Services / Fees; last row — totals (per container "each") */
+function qnRoadChargeRows(rates) {
+  const n = rates.cols.length;
+  const transport = [...rates.transport, ...(rates.dp ? [{ name: 'Drop and pick', values: rates.cols.map(() => 'TBD') }] : [])];
+  const perBox = (x) => ({ ...x, total: x.values.some((v) => typeof v !== 'number') ? 'TBD' : x.values.reduce((t, v, i) => t + v * rates.qty[i], 0) });
+  const perShip = (x) => ({ name: x.name, values: rates.cols.map(() => null), ship: x.value, total: x.value });
+  const groups = [['Transportation', transport.map(perBox)], ['Services', rates.services.map(perShip)], ['Fees', rates.fees.map(perShip)]].filter(([, r]) => r.length);
+  const data = groups.flatMap(([g, r]) => [{ key: g, group: g }, ...r.map((x) => ({ ...x, key: `${g}-${x.name}` }))]);
+  const each = rates.cols.map((_, i) => transport.reduce((t, x) => t + (typeof x.values[i] === 'number' ? x.values[i] : 0), 0));
+  const ship = data.reduce((t, x) => t + (x.ship || 0), 0);
+  const total = each.reduce((t, v, i) => t + v * rates.qty[i], 0) + ship;
+  return { n, data, each, ship, total };
+}
+const qnMoney = (v) => (typeof v === 'number' ? `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : v);
+/* price info on the Road quote card: mini table Charge | Total with the same groups */
+function QnRoadPriceTip({ rates }) {
   const { Text } = Typography;
-  const money = (v) => (typeof v === 'number' ? `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : v);
-  const rows = [...rates.transport, ...rates.services, ...(rates.dp ? [{ name: 'Drop and pick', values: rates.cols.map(() => 'TBD') }] : [])];
-  const totals = rates.cols.map((_, i) => rows.reduce((n, x) => n + (typeof x.values[i] === 'number' ? x.values[i] : 0), 0));
+  const { data, total } = qnRoadChargeRows(rates);
   const columns = [
-    { title: 'Charge', dataIndex: 'name' },
-    ...rates.cols.map((c, i) => ({ title: c, key: c + i, width: 120, align: 'right', render: (_, x) => money(x.values[i]) })),
+    { title: 'Charge', key: 'name', onCell: (x) => (x.group ? { colSpan: 2 } : {}), render: (_, x) => (x.group ? <Text strong>{x.group}</Text> : x.name) },
+    { title: 'Total', key: 'total', width: 96, onCell: (x) => (x.group ? { colSpan: 0 } : {}), render: (_, x) => (x.group ? '' : qnMoney(x.total)) },
   ];
-  const lines = [
-    ...rates.cols.map((c, i) => ({ label: `${rates.qty[i]} × ${c}`, note: `${money(totals[i])} per container`, value: totals[i] * rates.qty[i] })),
-    ...rates.fees.map((f) => ({ label: f.name, note: 'Per quote', value: f.value })),
-  ];
-  const total = lines.reduce((n, l) => n + l.value, 0);
-  const line = (l) => (
-    <Flex key={l.label} align="baseline" gap={TOKEN.marginXS}>
-      <Text style={{ fontSize: TOKEN.fontSizeLG }}>{l.label}</Text>
-      <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>{l.note}</Text>
-      <span style={{ flex: 1 }} />
-      <Text style={{ fontSize: TOKEN.fontSizeLG }}>{money(l.value)}</Text>
-    </Flex>
-  );
   return (
-    <Flex vertical gap={TOKEN.marginSM} style={{ paddingTop: TOKEN.paddingXS }}>
+    <div style={{ width: TOKEN.controlHeight * 10 }}>
       <ConfigProvider theme={IN_BLOCK_TABLE}>
-        <Table className="in-block" size="small" pagination={false} rowKey="name" columns={columns} dataSource={rows}
+        <Table className="in-block" size="small" pagination={false} rowKey="key" columns={columns} dataSource={data}
           summary={() => (
             <Table.Summary.Row>
-              <Table.Summary.Cell index={0}><Text strong>Total per container</Text></Table.Summary.Cell>
-              {totals.map((t, i) => <Table.Summary.Cell key={i} index={i + 1} align="right"><Text strong>{money(t)}</Text></Table.Summary.Cell>)}
+              <Table.Summary.Cell index={0}><Text strong>Total</Text></Table.Summary.Cell>
+              <Table.Summary.Cell index={1}><Text strong>{qnMoney(total)}</Text></Table.Summary.Cell>
             </Table.Summary.Row>
           )} />
       </ConfigProvider>
-      <Flex vertical gap={TOKEN.marginXS} style={{ background: 'var(--ds-gray-1)', border: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}`, borderRadius: TOKEN.borderRadiusLG, padding: `${TOKEN.paddingSM}px ${TOKEN.padding}px` }}>
-        {lines.map(line)}
-        <Divider style={{ margin: 0 }} />
-        <Flex align="baseline">
-          <Text strong>Quote total</Text>
-          <span style={{ flex: 1 }} />
-          <Text strong>{money(total)}</Text>
-        </Flex>
-      </Flex>
-    </Flex>
+    </div>
+  );
+}
+function QnRoadCharges({ rates }) {
+  const { Text } = Typography;
+  const money = qnMoney;
+  const { n, data, each, ship, total } = qnRoadChargeRows(rates);
+  const span = (x, first) => (x.group ? { colSpan: first ? n + 3 : 0 } : {});
+  const columns = [
+    { title: 'Charge', key: 'name', onCell: (x) => span(x, true), render: (_, x) => (x.group ? <Text strong>{x.group}</Text> : x.name) },
+    ...rates.cols.map((c, i) => ({ title: `${c} × ${rates.qty[i]}`, key: c + i, width: 130, onCell: (x) => span(x), render: (_, x) => (x.group || x.values[i] == null ? '' : money(x.values[i])) })),
+    { title: 'Per shipment', key: 'ship', width: 130, onCell: (x) => span(x), render: (_, x) => (x.group || x.ship == null ? '' : money(x.ship)) },
+    { title: 'Total', key: 'total', width: 120, onCell: (x) => span(x), render: (_, x) => (x.group ? '' : money(x.total)) },
+  ];
+  return (
+    <div style={{ paddingTop: TOKEN.paddingXS }}>
+      <ConfigProvider theme={IN_BLOCK_TABLE}>
+        <Table className="in-block" size="small" pagination={false} rowKey="key" columns={columns} dataSource={data}
+          summary={() => (
+            <Table.Summary.Row>
+              <Table.Summary.Cell index={0}><Text strong>Total</Text></Table.Summary.Cell>
+              {each.map((t, i) => <Table.Summary.Cell key={i} index={i + 1}><Text strong>{money(t)} each</Text></Table.Summary.Cell>)}
+              <Table.Summary.Cell index={n + 1}><Text strong>{ship ? money(ship) : ''}</Text></Table.Summary.Cell>
+              <Table.Summary.Cell index={n + 2}><Text strong>{money(total)}</Text></Table.Summary.Cell>
+            </Table.Summary.Row>
+          )} />
+      </ConfigProvider>
+    </div>
   );
 }
 /* Road quote Details, Accessorials tab: same table as Charges; applied only if they happen, so no totals */
 function QnRoadAcc({ rates }) {
   const { Text } = Typography;
-  const money = (v) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  /* same table as Charges (group rows Accessorials / Penalty charges, per container type), without quantities and Total */
+  const data = [['Accessorials', rates.acc], ['Penalty charges', rates.penalty || []]].filter(([, r]) => r.length)
+    .flatMap(([g, r]) => [{ key: g, group: g }, ...r.map((x) => ({ ...x, key: `${g}-${x.name}` }))]);
+  const span = (x, first) => (x.group ? { colSpan: first ? rates.cols.length + 2 : 0 } : {});
   const columns = [
-    { title: 'Charge', dataIndex: 'name' },
-    { title: 'Unit', dataIndex: 'unit', width: 140, render: (v) => <Text type="secondary">{v}</Text> },
-    ...rates.cols.map((c, i) => ({ title: c, key: c + i, width: 120, align: 'right', render: (_, x) => money(x.value) })),
+    { title: 'Charge', key: 'name', onCell: (x) => span(x, true), render: (_, x) => (x.group ? <Text strong>{x.group}</Text> : x.name) },
+    { title: 'Unit', key: 'unit', width: 130, onCell: (x) => span(x), render: (_, x) => (x.group ? '' : <Text type="secondary">{x.unit}</Text>) },
+    ...rates.cols.map((c, i) => ({ title: c, key: c + i, width: 130, onCell: (x) => span(x), render: (_, x) => (x.group ? '' : qnMoney(x.value)) })),
   ];
   return (
-    <Flex vertical gap={TOKEN.marginSM} style={{ paddingTop: TOKEN.paddingXS }}>
+    <div style={{ paddingTop: TOKEN.paddingXS }}>
       <ConfigProvider theme={IN_BLOCK_TABLE}>
-        <Table className="in-block" size="small" pagination={false} rowKey="name" columns={columns} dataSource={rates.acc} />
+        <Table className="in-block" size="small" pagination={false} rowKey="key" columns={columns} dataSource={data} />
       </ConfigProvider>
-    </Flex>
+    </div>
   );
 }
 /* Road quote Details, Free Time tab: same table as Charges (detention / demurrage at the terminal) */
-function QnRoadFree({ o }) {
-  const { Text } = Typography;
+function QnRoadFree({ o, r }) {
+  /* free waiting time of the truck, per container: at the loading / unloading site and at the terminal, then the hourly rate */
+  const rate = o.rates.acc[0].value;
+  const imp = r && r.direction === 'Import';
   const rows = [
-    { name: 'Detention', at: o.terminal, from: 'Empty release', days: o.ftDays },
-    { name: 'Demurrage', at: o.terminal, from: 'Container discharge', days: o.ftDays },
+    { name: `At your site (${imp ? 'unloading' : 'loading'})`, at: r ? shortPlace(r.address) : '', free: '2 hours' },
+    { name: 'At the terminal', at: o.terminal, free: '1 hour' },
   ];
   const columns = [
-    { title: 'Free time', dataIndex: 'name' },
-    { title: 'Location', dataIndex: 'at', width: 220 },
-    { title: 'Starts from', dataIndex: 'from', width: 180 },
-    { title: 'Free days', dataIndex: 'days', width: 120, align: 'right', render: (d) => `${d} days` },
+    { title: 'Free waiting time', dataIndex: 'name' },
+    { title: 'Location', dataIndex: 'at', width: 200 },
+    { title: 'Free', dataIndex: 'free', width: 110 },
+    { title: 'Then', key: 'then', width: 110, align: 'right', render: () => `$${rate}/hour` },
   ];
   return (
-    <Flex vertical gap={TOKEN.marginSM} style={{ paddingTop: TOKEN.paddingXS }}>
+    <div style={{ paddingTop: TOKEN.paddingXS }}>
       <ConfigProvider theme={IN_BLOCK_TABLE}>
         <Table className="in-block" size="small" pagination={false} rowKey="name" columns={columns} dataSource={rows} />
       </ConfigProvider>
-    </Flex>
+    </div>
   );
 }
 function RoadQuoteCard({ o, r, onSelect }) {
@@ -9993,7 +10019,7 @@ function RoadQuoteCard({ o, r, onSelect }) {
   const tabs = [
     { key: 'charges', label: 'Charges', children: <QnRoadCharges rates={o.rates} /> },
     { key: 'acc', label: 'Accessorials/Penalty Charges', children: <QnRoadAcc rates={o.rates} /> },
-    ...(o.ftDays ? [{ key: 'free', label: 'Free Time', children: <QnRoadFree o={o} /> }] : []),
+    { key: 'free', label: 'Free Time', children: <QnRoadFree o={o} r={r} /> },
   ];
   return (
     <article className="qr-card">
@@ -10022,7 +10048,7 @@ function RoadQuoteCard({ o, r, onSelect }) {
         <Flex vertical gap={TOKEN.marginXS} justify="center" className="qr-side">
           <Flex align="center" justify="center" gap={TOKEN.marginXXS}>
             <Text style={{ fontSize: TOKEN.fontSizeHeading3, lineHeight: TOKEN.lineHeightHeading3 }}>{usd(o.price)}</Text>
-            <Tooltip title="Drayage charges for all containers. Accessorials are charged only if they apply."><I.InfoCircleOutlined style={{ color: TOKEN.colorTextTertiary }} /></Tooltip>
+            <Popover placement="bottomRight" content={<QnRoadPriceTip rates={o.rates} />}><I.InfoCircleOutlined style={{ color: TOKEN.colorTextTertiary }} /></Popover>
           </Flex>
           <Button color="default" variant="solid" block onClick={() => onSelect(o)}>Select</Button>
           <Button block color="default" variant={tab ? 'outlined' : 'filled'} iconPlacement="end" icon={<ExpandArrow open={!!tab} />} aria-expanded={!!tab}
