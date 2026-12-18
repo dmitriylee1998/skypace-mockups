@@ -6689,8 +6689,9 @@ function DrTransport({ s }) {
   const termCard = (m, fields) => <DrLocCard s={s} name={s.terminal} addr={s.terminalAddr} fields={fields} rows={m.rows} />;
   // export: after departure the ocean part is followed in Container Tracking
   const [trk, setTrk] = React.useState(false);
+  const [ctrs, setCtrs] = React.useState(null);
   const oceanNote = <Alert type="info" showIcon title={exp ? `After departure the containers sail on ocean booking ${s.bn}. Follow them in Container Tracking.` : `Before arrival the containers sail on ocean booking ${s.bn}. Follow them in Container Tracking.`}
-    action={<Button type="link" size="small" style={{ paddingInline: 0 }} onClick={() => setTrk(true)}>Open tracking</Button>} />;
+    action={<Button type="link" size="small" style={{ paddingInline: 0 }} onClick={() => setCtrs('containers')}>Open tracking</Button>} />;
   // import: a late vessel — warning and the past date under Arrival
   const arr = steps[1] && steps[1].when;
   const arrival = !exp && (x.delay
@@ -6743,7 +6744,8 @@ function DrTransport({ s }) {
       <div className="col-left"><PlanningRoute key={s.id} st={st} act={act} route={route} /></div>
       {trk && <CtMapDrawer r={{ number: s.bn, map: CT_BL, tab: 'ctr' }} onClose={() => setTrk(false)} />}
       <div className="col-right">
-        <JourneyViewA state={drJourney(s, steps)} total={s.qty} onFull={() => go('/tools/container-tracking')} />
+        <JourneyViewA state={drJourney(s, steps)} total={s.qty} onFull={() => setCtrs('containers')} />
+        {ctrs && <DrCtrDrawers kind={ctrs} set={setCtrs} />}
         <div className="card" style={{ gap: TOKEN.marginSM }}>
           <div className="card-head"><span className="title">General information</span>{edit('Edit', 'General information')}</div>
           <div className="gray-box kv-list">
