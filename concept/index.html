@@ -2040,7 +2040,7 @@
 
 </style>
 <script src="design-system/theme.js?v=concept2"></script>
-<link rel="stylesheet" href="design-system/system.css?v=20261218" />
+<link rel="stylesheet" href="design-system/system.css?v=20261218b" />
 <link rel="stylesheet" href="design-system/concept.css?v=190" />
 </head>
 <body>
@@ -6047,7 +6047,7 @@ const DRAY_SHIPMENTS = [
   { id: 'SP-005566', dir: 'Import', qty: 3, size: "40' HC", status: 'In Progress', customer: 'Northwind Polymers', ops: DR_OPS, tasks: 3, alerts: 2,
     from: { city: 'Los Angeles, US', kind: 'port', note: 'Picked up 3 Dec, 06:30' }, to: { city: 'Riverside, US', kind: 'door', note: 'Delivery 4–7 Dec' },
     terminal: 'Pier 300', termShort: 'Pier 300, LA', terminalCity: 'Los Angeles, US', terminalAddr: '300 Ferry St, Terminal Island, CA 90731, US', site: 'Riverside DC', siteCity: 'Riverside, CA, US', siteAddr: '6750 Central Ave, Riverside, CA 92504, US',
-    yard: 'Pier 300 (empty)', yardAddr: '300 Ferry St, Terminal Island, CA 90731, US', carrier: 'MSC', vessel: 'MSC [MSC Vessel]', voyage: '012E', bn: 'MEDUJ4471820', prefix: 'MSCU 55123',
+    yard: 'Pier 300 (empty)', yardAddr: '300 Ferry St, Terminal Island, CA 90731, US', carrier: 'MSC', vessel: 'MSC [MSC Vessel]', voyage: '012E', pol: 'Ningbo, CN', pod: 'Los Angeles, US', bn: 'MEDUJ4471820', prefix: 'MSCU 55123',
     commodity: 'Furniture, flat-packed', weight: '40,000 lb each', base: '2026-11-23', progress: [3, 3, 3, 2, 1, 0], money: [3030, 2640] },
   { id: 'SP-005565', dir: 'Export', qty: 2, size: "20'", status: 'Pending Confirmation', customer: 'Blue Ocean Ltd', ops: DR_OPS, tasks: 0, alerts: 1,
     from: { city: 'Fresno, US', kind: 'door', note: 'Requested 7 Dec, 08:00' }, to: { city: 'Oakland, US', kind: 'port', note: 'Cutoff 14 Dec, 17:00' },
@@ -6062,17 +6062,17 @@ const DRAY_SHIPMENTS = [
   { id: 'SP-005563', dir: 'Import', qty: 2, size: "40'", status: 'Confirmed', customer: 'Baltic Amber Trade', ops: 'User Booking PL', tasks: 0, alerts: 1,
     from: { city: 'Newark, US', kind: 'port', note: 'LFD 24 Nov', warn: true }, to: { city: 'Edison, US', kind: 'door', note: 'Delivery 24 Nov, 08:00' },
     terminal: 'Port Newark Container Terminal', terminalCity: 'Newark, US', terminalAddr: '241 Calcutta St, Newark, NJ 07114, US', site: 'Edison Warehouse 4', siteCity: 'Edison, NJ, US', siteAddr: '300 Raritan Center Pkwy, Edison, NJ 08837, US',
-    yard: 'Maher Terminals, Port Newark', yardAddr: '1210 Corbin St, Newark, NJ 07114, US', carrier: 'ONE', vessel: 'ONE APUS', voyage: '090E', bn: 'ONEY5563', prefix: 'ONEU 44718',
-    commodity: 'Amber goods', weight: '12,000 kg each', base: '2026-11-18', progress: [2, 2, 2, 0, 0, 0], money: [1860, 1610] },
+    yard: 'Maher Terminals, Port Newark', yardAddr: '1210 Corbin St, Newark, NJ 07114, US', carrier: 'ONE', vessel: 'ONE APUS', voyage: '090E', pol: 'Gdańsk, PL', pod: 'New York, US', oceanPct: 78, oceanDelayH: 56, bn: 'ONEY5563', prefix: 'ONEU 44718',
+    commodity: 'Amber goods', weight: '12,000 kg each', base: '2026-11-18', progress: [2, 0, 0, 0, 0, 0], money: [1860, 1610] },
   { id: 'SP-005562', dir: 'Import', qty: 1, size: "20'", status: 'In Progress', customer: 'Nordic Lines', ops: DR_OPS, tasks: 1, alerts: 3,
     from: { city: 'Savannah, US', kind: 'port', note: 'Picked up 20 Nov, 14:10' }, to: { city: 'Atlanta, US', kind: 'door', note: 'Delivery 23 Nov, 07:00' },
     terminal: 'Garden City Terminal', terminalCity: 'Savannah, US', terminalAddr: '2 Main St, Garden City, GA 31408, US', site: 'Nordic Lines Atlanta', siteCity: 'Atlanta, GA, US', siteAddr: '1500 Fulton Industrial Blvd, Atlanta, GA 30336, US',
-    yard: 'Garden City Terminal (empty)', yardAddr: '2 Main St, Garden City, GA 31408, US', carrier: 'Maersk', vessel: 'MAERSK SEVILLE', voyage: '315E', bn: 'MAEU5562', prefix: 'MSKU 33018',
+    yard: 'Garden City Terminal (empty)', yardAddr: '2 Main St, Garden City, GA 31408, US', carrier: 'Maersk', vessel: 'MAERSK SEVILLE', voyage: '315E', pol: 'Bremerhaven, DE', pod: 'Savannah, US', bn: 'MAEU5562', prefix: 'MSKU 33018',
     commodity: 'Textiles', weight: '14,000 kg', base: '2026-11-15', progress: [1, 1, 1, 1, 0, 0], money: [980, 840] },
   { id: 'SP-005561', dir: 'Import', qty: 2, size: "40' HC", status: 'In Progress', customer: 'Tesla Inc', ops: DR_OPS, tasks: 0, alerts: 2,
     from: { city: 'Long Beach, US', kind: 'port', note: 'Picked up 20 Nov, 07:40' }, to: { city: 'Fontana, US', kind: 'door', note: '1 of 2 delivered' },
     terminal: 'Long Beach Container Terminal', terminalCity: 'Long Beach, US', terminalAddr: '201 S Pico Ave, Long Beach, CA 90802, US', site: 'Tesla Fontana Hub', siteCity: 'Fontana, CA, US', siteAddr: '10681 Production Ave, Fontana, CA 92337, US',
-    yard: 'Long Beach Container Terminal (empty)', yardAddr: '201 S Pico Ave, Long Beach, CA 90802, US', carrier: 'CMA CGM', vessel: 'CMA CARLOTTA', voyage: 'TY6789', bn: 'CMDU5561', prefix: 'CMAU 90412',
+    yard: 'Long Beach Container Terminal (empty)', yardAddr: '201 S Pico Ave, Long Beach, CA 90802, US', carrier: 'CMA CGM', vessel: 'CMA CARLOTTA', voyage: 'TY6789', pol: 'Shanghai, CN', pod: 'Long Beach, US', bn: 'CMDU5561', prefix: 'CMAU 90412',
     commodity: 'Battery modules', weight: '19,800 kg each', base: '2026-11-15', progress: [2, 2, 2, 2, 1, 0], money: [2340, 2010] },
   { id: 'SP-005558', dir: 'Export', qty: 1, size: "40'", status: 'Completed', customer: 'Pacific Timber Co', ops: DR_OPS, tasks: 0, alerts: 0,
     from: { city: 'Kent, US', kind: 'door', note: 'Loaded 19 Nov, 11:40' }, to: { city: 'Seattle, US', kind: 'port', note: 'Gated in 19 Nov, 15:20' },
@@ -6263,6 +6263,7 @@ function DrShell({ s, selected, children }) {
 // Route, the same block as the Tracker of the shipment's inland transport (ShipmentTracker): Departure — legs — Arrival,
 // the two ends with their dates under the rail, key dates of the drayage in a row under a line
 function DrJourney({ s, steps }) {
+  const { Text } = Typography;
   const exp = s.dir === 'Export';
   const st = (c) => c.split(', ')[1];
   const site = `${s.site}, ${st(s.siteCity)}`; const term = s.termShort || s.terminal;
@@ -6278,6 +6279,7 @@ function DrJourney({ s, steps }) {
     ? [['Earliest CY Empty Release', f(steps[1].when.add(-1, 'day'))], ['Earliest CTO Full Drop Date', f(steps[3].when.add(-1, 'day'))], ['Port Cutoff', f(steps[3].when.add(3, 'day').hour(16))], ['VGM Cutoff', f(steps[3].when.add(2, 'day').hour(16))], ['Cargo ready date', f(steps[2].when.startOf('day'))]]
     // import mirrors export (2026-12-18): terminal release, CY empty return, deadlines with bells, cargo receiving date
     : [['Earliest Container Release', f(steps[2].when)], ['CY Empty Return By', f(steps[5].when.add(4, 'day').hour(17))], ['Last Free Day', f(steps[3].when.add(4, 'day').hour(23).minute(59)), true], ['Line Free Time Ends', f(steps[5].when.add(4, 'day').hour(23).minute(59)), true], ['Cargo receiving date', `${steps[4].when.format('DD MMM')} – ${steps[4].when.add(3, 'day').format('DD MMM')}`]];
+  const [ctrs, setCtrs] = useState(false);
   return (
     <section className="card-flat qa-tracker-summary">
       {/* title with a line under it, as the other cards on the page */}
@@ -6289,9 +6291,79 @@ function DrJourney({ s, steps }) {
           <div className={'qa-route-link' + (legs[legs.length - 1].done ? '' : ' pending')} /><Tag className="qa-route-end arrival">Arrival</Tag>
         </div>
         <div className="qa-route-places"><div><h3>{from.name}</h3><span className="muted">{from.label} <span className="qa-route-date">{f(from.at)}</span></span></div><div><h3>{to.name}</h3><span className="muted">{to.label} <span className="qa-route-date">{f(to.at)}</span></span></div></div>
-        <div className="qa-cutoffs">{dates.map(([l, v, bell]) => <div key={l} className="qa-cutoff"><div className="qa-cutoff-label"><span>{l}</span>{(bell || /Cutoff$/.test(l)) && <I.BellFilled style={{ color: TOKEN.colorWarning }} />}</div><span>{v}</span></div>)}</div>
+        {/* import: the ocean part instead of the key dates (2026-12-18) */}
+        {!exp && s.pol ? <DrOceanLeg s={s} steps={steps} onContainers={() => setCtrs('containers')} /> : <div className="qa-cutoffs qa-cutoffs-fit">{dates.map(([l, v, bell]) => <div key={l} className="qa-cutoff"><div className="qa-cutoff-label"><span>{l}</span>{(bell || /Cutoff$/.test(l)) && <I.BellOutlined style={{ color: TOKEN.colorTextSecondary, flex: 'none' }} />}</div><span>{v}</span></div>)}</div>}
       </div>
+      {ctrs && <DrCtrDrawers kind={ctrs} set={setCtrs} />}
     </section>
+  );
+}
+// import: the ocean part before the drayage (2026-12-18) — vessel progress from the port of loading to the port of discharge,
+// "Planned arrival to <port>" until it arrives, the button opens the containers on the vessel
+const drPort = (p) => p.split(', ')[0];
+// arrival of the vessel: planned date, a later estimate when it is delayed (2026-12-18)
+const drOcean = (s, steps) => {
+  const arrived = steps[1].done > 0; const planned = steps[1].when;
+  const eta = s.oceanDelayH ? planned.add(s.oceanDelayH, 'hour') : planned;
+  return { arrived, planned, eta, late: !!s.oceanDelayH, departed: planned.add(-18, 'day') };
+};
+function DrEta({ o }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography;
+  const f = (d) => d.format('DD MMM, HH:mm');
+  if (!o.late) return <Text>{f(o.eta)}</Text>;
+  return (
+    <Tooltip title={<>Delayed<br />Planned {f(o.planned)}</>}>
+      <Flex component="span" align="center" gap={token.marginXXS} style={{ display: 'inline-flex', whiteSpace: 'nowrap' }}>
+        <I.ExclamationCircleOutlined style={{ color: token.colorWarning }} /><Text>{f(o.eta)}</Text>
+      </Flex>
+    </Tooltip>
+  );
+}
+// import: one line under the places — planned arrival of the vessel at the port of discharge, delay indicator, route in a drawer
+function DrOceanLeg({ s, steps, onContainers }) {
+  const { token } = antd.theme.useToken();
+  const o = drOcean(s, steps);
+  // label over value, as the key dates on the site; View route right after the date (2026-12-18)
+  return (
+    <div className="qa-cutoff" style={{ marginTop: token.margin, paddingTop: token.paddingSM, borderTop: `${token.lineWidth}px solid ${token.colorSplit}` }}>
+      <div className="qa-cutoff-label"><span>{o.arrived ? 'Arrived to' : 'Planned arrival to'} {drPort(s.pod)}</span></div>
+      <Flex align="center" gap={token.marginSM}><DrEta o={o} /><LinkBtn onClick={onContainers}>View route</LinkBtn></Flex>
+    </div>
+  );
+}
+// "View route" opens the usual Containers drawer of Planning on the Ocean leg (2026-12-18)
+function DrCtrDrawers({ kind, set }) {
+  const view = React.useContext(ViewCtx);
+  const st = { customer: view.role === 'customer', svc: view.svc || 'cy' };
+  const act = { drawer: (d) => set(d ? d.type : null), msg: message };
+  const close = () => set(null);
+  return kind === 'containerMap' ? <ContainerMapDrawer close={close} /> : <ContainersDrawer d={{ type: 'containers', variant: 'main' }} st={st} act={act} close={close} />;
+}
+function DrOceanContainersDrawer({ s, steps, onClose }) {
+  const { token } = antd.theme.useToken(); const { Text } = Typography;
+  const o = drOcean(s, steps); const f = (d) => d.format('DD MMM, HH:mm');
+  const items = [
+    { status: 'finish', title: s.pol, description: `Departed ${f(o.departed)}` },
+    { status: o.arrived ? 'finish' : 'process', title: 'At sea', description: `${s.vessel} / ${s.voyage}` },
+    { status: o.arrived ? 'finish' : 'wait', title: s.pod, description: <>{o.arrived ? 'Arrived ' : 'Planned arrival '}<DrEta o={o} /></> },
+  ];
+  const rows = drCtrs(s).map((c, i) => ({ key: c, ctr: c, size: s.size, st: o.arrived ? 'Discharged' : 'On vessel',
+    last: o.arrived ? `Discharged at ${drPort(s.pod)}` : `Departed ${drPort(s.pol)}`, at: (o.arrived ? o.eta.add(i * 2, 'hour') : o.departed.add(i, 'hour')).format('DD MMM, HH:mm') }));
+  const columns = [
+    { title: 'Container', dataIndex: 'ctr', render: (v, r) => <Flex vertical><Text>{v}</Text><Text type="secondary">{r.size}</Text></Flex> },
+    { title: 'Status', dataIndex: 'st', render: (v) => <Tag color={o.arrived ? 'green' : 'blue'}>{v}</Tag> },
+    { title: 'Last event', dataIndex: 'last', render: (v, r) => <Flex vertical><Text>{v}</Text><Text type="secondary">{r.at}</Text></Flex> },
+  ];
+  return (
+    <Drw title={`Ocean route, ${s.vessel} / ${s.voyage}`} width={640} onClose={onClose}>
+      <Flex vertical gap={token.margin}>
+        {o.late && !o.arrived && <Alert type="warning" showIcon title={`The vessel is delayed: planned ${f(o.planned)}, now ${f(o.eta)}.`} />}
+        <Text type="secondary">Ocean booking {s.bn} · {s.carrier}</Text>
+        <antd.Steps direction="vertical" size="small" current={o.arrived ? 2 : 1} items={items} />
+        <Text strong>Containers ({s.qty})</Text>
+        <Table size="small" pagination={false} rowKey="key" dataSource={rows} columns={columns} />
+      </Flex>
+    </Drw>
   );
 }
 function DrSummary({ s }) {

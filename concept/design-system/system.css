@@ -436,6 +436,9 @@ table, .ant-table-wrapper, .ant-table, .ant-table-container, .ant-table-content,
 .qa-route-places h3 { margin:0 0 var(--ds-space-xxs); font-size:var(--ds-font-size-lg); font-weight:600; }
 .qa-route-date { color:var(--ds-text); margin-left:var(--ds-space-xxs); }
 .qa-cutoffs { margin-top:var(--ds-space); padding-top:var(--ds-space-sm); border-top:1px solid var(--ds-split); display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:var(--ds-space-xs); }
+/* drayage Route dates: columns sized by their labels, labels in one line (2026-12-18) */
+.qa-cutoffs.qa-cutoffs-fit { display:flex; flex-wrap:wrap; justify-content:space-between; column-gap:var(--ds-space); }
+.qa-cutoffs-fit .qa-cutoff-label { white-space:nowrap; }
 .qa-cutoff { display:flex; flex-direction:column; gap:var(--ds-space-xxs); }
 .qa-cutoff-label { display:flex; align-items:center; gap:var(--ds-space-xxs); min-height:24px; font-size:var(--ds-font-size-sm); color:var(--ds-muted); }
 .qa-cutoff-label .ant-btn { width:24px; height:24px; color:var(--ds-muted); }
