@@ -6275,8 +6275,9 @@ function DrJourney({ s, steps }) {
   const from = exp ? { name: site, label: reached(steps[2]) ? 'Loaded' : 'Loading', at: steps[2].when } : { name: term, label: reached(steps[3]) ? 'Picked up' : 'Pickup', at: steps[3].when };
   const to = exp ? { name: term, label: reached(steps[3]) ? 'Gated in' : 'ETA', at: steps[3].when } : { name: site, label: steps[4].done >= s.qty ? 'Delivered' : 'ETA', at: steps[4].when.add(steps[4].done >= s.qty ? 0 : 3, 'day') };
   const dates = exp
-    ? [['Earliest CY Empty Release', f(steps[1].when.add(-1, 'day'))], ['Earliest CTO Full Drop Date', f(steps[3].when.add(-1, 'day'))], ['Port Cutoff', f(steps[3].when.add(3, 'day').hour(16))], ['VGM Cutoff', f(steps[3].when.add(2, 'day').hour(16))], ['Doc Cutoff', f(steps[3].when.add(2, 'day').hour(12))]]
-    : [['Available for pickup', f(steps[2].when)], ['Last Free Day', f(steps[3].when.add(4, 'day').hour(23).minute(59))], ['Delivery window', `${steps[4].when.format('DD MMM')} – ${steps[4].when.add(3, 'day').format('DD MMM')}`], ['Empty return by', f(steps[5].when.add(4, 'day').hour(17))], ['Line free time ends', f(steps[5].when.add(4, 'day').hour(23).minute(59))]];
+    ? [['Earliest CY Empty Release', f(steps[1].when.add(-1, 'day'))], ['Earliest CTO Full Drop Date', f(steps[3].when.add(-1, 'day'))], ['Port Cutoff', f(steps[3].when.add(3, 'day').hour(16))], ['VGM Cutoff', f(steps[3].when.add(2, 'day').hour(16))], ['Cargo ready date', f(steps[2].when.startOf('day'))]]
+    // import mirrors export (2026-12-18): terminal release, CY empty return, deadlines with bells, cargo receiving date
+    : [['Earliest Container Release', f(steps[2].when)], ['CY Empty Return By', f(steps[5].when.add(4, 'day').hour(17))], ['Last Free Day', f(steps[3].when.add(4, 'day').hour(23).minute(59)), true], ['Line Free Time Ends', f(steps[5].when.add(4, 'day').hour(23).minute(59)), true], ['Cargo receiving date', `${steps[4].when.format('DD MMM')} – ${steps[4].when.add(3, 'day').format('DD MMM')}`]];
   return (
     <section className="card-flat qa-tracker-summary">
       {/* title with a line under it, as the other cards on the page */}
@@ -6288,16 +6289,14 @@ function DrJourney({ s, steps }) {
           <div className={'qa-route-link' + (legs[legs.length - 1].done ? '' : ' pending')} /><Tag className="qa-route-end arrival">Arrival</Tag>
         </div>
         <div className="qa-route-places"><div><h3>{from.name}</h3><span className="muted">{from.label} <span className="qa-route-date">{f(from.at)}</span></span></div><div><h3>{to.name}</h3><span className="muted">{to.label} <span className="qa-route-date">{f(to.at)}</span></span></div></div>
-        <div className="qa-cutoffs">{dates.map(([l, v]) => <div key={l} className="qa-cutoff"><div className="qa-cutoff-label"><span>{l}</span></div><span>{v}</span></div>)}</div>
+        <div className="qa-cutoffs">{dates.map(([l, v, bell]) => <div key={l} className="qa-cutoff"><div className="qa-cutoff-label"><span>{l}</span>{(bell || /Cutoff$/.test(l)) && <I.BellFilled style={{ color: TOKEN.colorWarning }} />}</div><span>{v}</span></div>)}</div>
       </div>
     </section>
   );
 }
 function DrSummary({ s }) {
   const { token } = antd.theme.useToken(); const { Row, Col } = antd;
-  const exp = s.dir === 'Export';
-  const f = [['Containers', s.boxes], ['Commodity', s.commodity], ['Cargo weight', s.weight], ['Ocean booking', `${s.bn}, ${s.carrier}`],
-    ['Service', `${s.dir}, live ${exp ? 'load' : 'unload'}`], [exp ? 'Pick up at' : 'Deliver to', `${s.site}, ${s.siteCity.split(',').slice(1, 2).join('').trim() || s.siteCity}`], ['Name on the B/L', s.customer], ['Ops owner', s.ops]];
+  const f = [['Containers', s.boxes], ['Commodity', s.commodity], ['Ocean booking', s.bn], ['Ocean carrier', s.carrier]];
   return (
     <DrCard title="Shipment summary" extra={<DrLink to={s.path + DR_SUFFIX.location}>All details</DrLink>}>
       <Row gutter={[token.margin, token.marginSM]}>{f.map(([l, v]) => <Col key={l} xs={12} lg={6}><DrField label={l} value={v} /></Col>)}</Row>
@@ -10206,23 +10205,31 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
     if (what.includes('weight')) patch.weights = p.boxes.flatMap((b) => Array.from({ length: b.qty }, () => 18000));
     form.setFieldsValue(patch); rerender((n) => n + 1);
   };
-  const upload = (kind, name) => {
+  const upload = (kind, name, noLocs) => {
     if (kind === 'file') { const bad = /\.(png|jpe?g)$/i.test(name || ''); setPartial(bad); // demo: a picture is read only in part
+      setNoLoc(!!noLocs); // demo: emails only — the depots and the terminal were not found
       setFile(name || `Booking_confirmation_${v.bn || 'MSKU'}.pdf`); form.setFieldValue('useFile', true); if (!form.getFieldValue('bn')) form.setFieldValue('bn', '263114725');
       form.setFieldsValue({ line: p.line, ...(exp ? {} : { release: form.getFieldValue('release') || r.release }) }); setUpAt(dayjs()); fill(['cut', 'loc', 'weight']);
+      if (noLocs) { form.setFieldsValue({ cy: [], cto: [] }); rerender((n) => n + 1); }
       if (bad) { form.setFieldsValue(exp ? { cutoffs: { port: p.cutoffs.port, docs: null, vgm: null }, cto: p.cto.map((x) => ({ ...x, date: null })) } : { release: null }); rerender((n) => n + 1); } }
     else { setNotice('Arrival_notice.pdf'); fill(['loc']); }
   };
   const [choiceErr, setChoiceErr] = useState(null);
+  /* documents picked for reading (several allowed); Process documents reads them and fills the step */
+  const [queue, setQueue] = useState([]);
+  const [noLoc, setNoLoc] = useState(saved?.noLoc || false); // documents read, but no depots / terminal in them
+  const [reading, setReading] = useState(false);
+  const pick = (f) => { setEntry('upload'); setQueue((q) => (q.includes(f.name) ? q : [...q, f.name])); setChoiceErr(null); return false; };
+  const processDocs = () => { setReading(true); setTimeout(() => { setReading(false); upload('file', queue.find((n) => /\.pdf$/i.test(n)) || queue[0], queue.every((n) => /\.(eml|msg)$/i.test(n))); setQueue([]); }, 1200); };
   const [partial, setPartial] = useState(saved?.partial || false); // the confirmation was read only in part
   const [upAt, setUpAt] = useState(saved?.upAt || null); // when the confirmation was uploaded
   const next = () => {
     if (step === 0 && !entry) { setChoiceErr('Choose how to add the booking'); return; }
-    if (step === 0 && entry === 'upload' && !file) { setChoiceErr('Upload the Ocean Booking confirmation'); return; }
+    if (step === 0 && entry === 'upload' && !file) { setChoiceErr(queue.length ? 'Process the documents to continue' : 'Upload the Ocean Booking confirmation'); return; }
     form.validateFields().then(() => { setStep(step + 1); rerender((n) => n + 1); }).catch(() => {});
   };
   /* keep the drawer as it is, so a reload opens it on the same step with the same answers */
-  useEffect(() => { tabStore.set('skypace.roadBooking', { key: o.key, step, entry, file, notice, track, partial, upAt, values: form.getFieldsValue(true) }); });
+  useEffect(() => { tabStore.set('skypace.roadBooking', { key: o.key, step, entry, file, notice, track, partial, noLoc, upAt, values: form.getFieldsValue(true) }); });
   const edit = (i) => <Button type="link" size="small" icon={<I.EditOutlined />} onClick={() => setStep(i)} style={{ paddingInline: 0 }}>Edit</Button>;
   /* company of the cargo supplier / receiver: fills the address and the contact (demo) */
   const pickOrg = (name) => {
@@ -10307,23 +10314,37 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
               <Text strong>Entering it myself</Text>
               <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>Or upload the booking confirmation and we fill in this step for you.</Text>
             </Flex>
-            <Upload maxCount={1} showUploadList={false} accept=".pdf,.eml,.msg,.png,.jpg"
-              beforeUpload={(f) => { setEntry('upload'); upload('file', f.name); setChoiceErr(null); return false; }}>
-              <Button icon={<I.UploadOutlined />}>Upload confirmation</Button>
+            <Upload multiple showUploadList={false} accept=".pdf,.eml,.msg,.png,.jpg" beforeUpload={pick}>
+              <Button icon={<I.UploadOutlined />}>Upload documents</Button>
             </Upload>
           </Flex>
         ) : (
         <Row gutter={TOKEN.marginXS}>
           <Col span={12}>
-            <Upload.Dragger maxCount={1} showUploadList={false} accept=".pdf,.eml,.msg,.png,.jpg"
-              beforeUpload={(f) => { setEntry('upload'); upload('file', f.name); setChoiceErr(null); return false; }}
+            <Upload.Dragger multiple showUploadList={false} accept=".pdf,.eml,.msg,.png,.jpg" beforeUpload={pick} openFileDialogOnClick={!reading}
               style={{ height: '100%', background: entry === 'upload' ? TOKEN.colorPrimaryBg : 'var(--ds-gray-1)', borderColor: entry === 'upload' ? TOKEN.colorPrimary : choiceErr && !entry ? TOKEN.colorError : undefined }}>
               <Flex vertical align="center" gap={TOKEN.marginXS} style={{ padding: `${TOKEN.paddingSM}px ${TOKEN.padding}px` }}>
                 <I.UploadOutlined style={{ fontSize: TOKEN.fontSizeHeading3, color: TOKEN.colorPrimary }} />
-                <Text strong>Upload your booking confirmation</Text>
-                <Text type="secondary">We read it and fill in this step for you: booking number, depots, terminal, dates and cutoffs. PDF or email (.eml, .msg), up to 10 MB.</Text>
-                <Button color="default" variant="solid" icon={<I.UploadOutlined />}>Choose file</Button>
-                <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>or drop it here</Text>
+                <Text strong>{exp ? 'Upload booking documents' : 'Upload your arrival notice'}</Text>
+                <Text type="secondary">{exp ? 'We fill in this step from your booking confirmation.' : 'We fill in this step from your arrival notice.'} PDF or email, up to 10 MB.</Text>
+                <Button color="default" variant={queue.length ? 'outlined' : 'solid'} icon={<I.UploadOutlined />}>{queue.length ? 'Add files' : 'Choose files'}</Button>
+                <Text type="secondary" style={{ fontSize: TOKEN.fontSizeSM }}>or drop them here</Text>
+                {/* picked documents and Process documents — inside the same block; clicks here do not open the file dialog */}
+                {queue.length > 0 && (
+                  <Flex vertical gap={TOKEN.marginXS} onClick={(e) => e.stopPropagation()} style={{ alignSelf: 'stretch', textAlign: 'left', cursor: 'default', marginTop: TOKEN.marginXS }}>
+                    {queue.map((n) => (
+                      <Flex key={n} align="center" gap={TOKEN.marginXS} style={{ padding: `${TOKEN.paddingXXS}px ${TOKEN.paddingSM}px`, borderRadius: TOKEN.borderRadiusLG, background: TOKEN.colorBgContainer, border: `${TOKEN.lineWidth}px solid ${TOKEN.colorBorderSecondary}` }}>
+                        <I.FileTextOutlined style={{ color: TOKEN.colorTextSecondary }} />
+                        <Text ellipsis style={{ flex: 1, minWidth: 0 }}>{n}</Text>
+                        {reading ? <antd.Spin size="small" /> : <Button type="text" size="small" icon={<I.DeleteOutlined />} aria-label={`Remove ${n}`} onClick={() => setQueue((q) => q.filter((x) => x !== n))} />}
+                      </Flex>
+                    ))}
+                    <Flex align="center" justify="space-between" gap={TOKEN.marginSM}>
+                      <Text type="secondary">{reading ? 'Reading the documents…' : `${queue.length} ${queue.length === 1 ? 'document' : 'documents'} ready`}</Text>
+                      <Button color="default" variant="solid" icon={<I.ThunderboltOutlined />} loading={reading} onClick={processDocs}>Process documents</Button>
+                    </Flex>
+                  </Flex>
+                )}
               </Flex>
             </Upload.Dragger>
           </Col>
@@ -10390,18 +10411,22 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
           </Form.List>
         );
         const sub = (t, body) => <BkBlock split title={t}>{body}</BkBlock>; // every topic is its own block
+        /* a location block the documents gave nothing for: "Not found" next to the title */
+        const locSub = (t, k) => sub(bc && noLoc && !(v[k] || []).length ? <span>{t}<Tag color="gold" variant="outlined" style={{ marginInlineStart: TOKEN.marginXS, marginInlineEnd: 0 }}>Not found</Tag></span> : t, locCards(k));
         return (
           <>
           <BkBlock split title="Booking">
             {bc && <Flex vertical align="flex-start" gap={TOKEN.marginXS}>
+              {noLoc && (v.cy || []).length + (v.cto || []).length === 0 && <Alert type="warning" showIcon style={{ alignSelf: 'stretch', borderRadius: TOKEN.borderRadiusLG }}
+                title={exp ? "We couldn't find the empty pickup depots and the delivery terminal in the documents. Add them below, or later." : "We couldn't find the pickup terminal and the empty return depots in the documents. Add them below, or later."} />}
               {left > 0
                 ? <Alert type="warning" showIcon style={{ alignSelf: 'stretch', borderRadius: TOKEN.borderRadiusLG }}
                     title={`We couldn't read ${left} ${left === 1 ? 'field' : 'fields'} in this file. Fill in what is highlighted now, or add it later.`} />
-                : <Text type="secondary">Filled from your booking confirmation. Check the fields, then continue.</Text>}
+                : !noLoc && <Text type="secondary">Filled from your booking confirmation. Check the fields, then continue.</Text>}
               <div style={{ alignSelf: 'stretch' }}>
                 <RbDocRow title="Booking confirmation" file={file} accept=".pdf,.eml,.msg,.png,.jpg"
                   onUpload={(name) => upload('file', name)}
-                  onRemove={() => { setEntry(null); setFile(null); setPartial(false); setUpAt(null); form.setFieldValue('useFile', false); }} />
+                  onRemove={() => { setEntry(null); setFile(null); setPartial(false); setNoLoc(false); setUpAt(null); form.setFieldValue('useFile', false); }} />
               </div>
             </Flex>}
             <Row gutter={TOKEN.marginXS}>
@@ -10431,11 +10456,11 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
                   </Col>
                 ))}
               </Row>)}
-              {sub('Empty pickup locations', locCards('cy'))}
-              {sub('Delivery of the loaded containers', locCards('cto'))}
+              {locSub('Empty pickup locations', 'cy')}
+              {locSub('Delivery of the loaded containers', 'cto')}
             </> : <>
-              {sub('Full pickup', locCards('cto'))}
-              {sub('Empty return locations', locCards('cy'))}
+              {locSub('Full pickup', 'cto')}
+              {locSub('Empty return locations', 'cy')}
             </>}
           </>
         );
@@ -10610,16 +10635,10 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
     </Flex>,
     /* 4 Summary, as the booking summary on the site: blocks with Edit, cards inside with fields under dashed lines */
     <Flex key="sum" vertical gap={TOKEN.marginXS}>
-      <BkBlock split title="Ocean booking" extra={edit(0)}>
-        <Row gutter={[TOKEN.marginXS, TOKEN.marginXS]}>
-          <Col span={16}>{sumCard('Routing', null, [routeRows ? <QuickRail key="r" rows={routeRows} /> : <Text key="r" type="secondary">Add the booking number or upload the Ocean Booking confirmation</Text>])}</Col>
-          <Col span={8}>
-            <Flex vertical gap={TOKEN.marginXS} style={{ height: '100%' }}>
-              {sumCard('Booking', null, [bkField('Booking Number', v.bn), bkField('Ocean Booking confirmation', file), ...(exp ? [] : [bkField('Container release date', fmt(v.release))])])}
-              {exp && <div style={{ flex: 1 }}>{sumCard('Cutoffs', null, [['port', 'Port'], ['docs', 'Documentation'], ['vgm', 'VGM']].map(([k, l]) => bkField(l, fmt(v.cutoffs?.[k], true))))}</div>}
-            </Flex>
-          </Col>
-        </Row>
+      {/* containers and locations first, then the ocean booking (2026-12-18) */}
+      <BkBlock split title="Containers" extra={edit(1)}>
+        <Table size="small" pagination={false} rowKey={(x, i) => i} dataSource={ctrList.map((t, i) => ({ type: t, ref: (v.refs || [])[i], kg: (v.weights || [])[i] }))}
+          columns={[{ title: 'Container Type', dataIndex: 'type', render: boxLabel }, { title: 'Reference', dataIndex: 'ref', render: (x) => x || '—' }, { title: 'Cargo weight per container, kg', dataIndex: 'kg', render: (x) => x || '—' }]} />
       </BkBlock>
       {/* locations: the same blocks and cards as on the Ocean booking step */}
       {(exp ? [['cy', 'Empty pickup locations'], ['cto', 'Delivery of the loaded containers']] : [['cto', 'Full pickup'], ['cy', 'Empty return locations']]).map(([k, title]) => {
@@ -10643,13 +10662,16 @@ function RoadBookingDrawer({ sel, r, onClose, onSubmit }) {
           </BkBlock>
         );
       })}
-      <BkBlock split title="Cargo" extra={edit(1)}>
-        <Table size="small" pagination={false} rowKey={(x, i) => i} dataSource={(v.cargo || []).filter(Boolean)}
-          columns={[{ title: 'HS Code', dataIndex: 'hs' }, { title: 'Description', dataIndex: 'desc', render: (x) => x || '—' }, { title: 'Pack', dataIndex: 'pack' }, { title: 'Pcs', dataIndex: 'qty' }, { title: 'Weight, kg', dataIndex: 'kg' }]} />
-      </BkBlock>
-      <BkBlock split title="Containers" extra={edit(1)}>
-        <Table size="small" pagination={false} rowKey={(x, i) => i} dataSource={ctrList.map((t, i) => ({ type: t, ref: (v.refs || [])[i], kg: (v.weights || [])[i] }))}
-          columns={[{ title: 'Container Type', dataIndex: 'type', render: boxLabel }, { title: 'Reference', dataIndex: 'ref', render: (x) => x || '—' }, { title: 'Cargo weight per container, kg', dataIndex: 'kg', render: (x) => x || '—' }]} />
+      <BkBlock split title="Ocean booking" extra={edit(0)}>
+        <Row gutter={[TOKEN.marginXS, TOKEN.marginXS]}>
+          <Col span={16}>{sumCard('Routing', null, [routeRows ? <QuickRail key="r" rows={routeRows} /> : <Text key="r" type="secondary">Add the booking number or upload the Ocean Booking confirmation</Text>])}</Col>
+          <Col span={8}>
+            <Flex vertical gap={TOKEN.marginXS} style={{ height: '100%' }}>
+              {sumCard('Booking', null, [bkField('Booking Number', v.bn), bkField('Ocean Booking confirmation', file), ...(exp ? [] : [bkField('Container release date', fmt(v.release))])])}
+              {exp && <div style={{ flex: 1 }}>{sumCard('Cutoffs', null, [['port', 'Port'], ['docs', 'Documentation'], ['vgm', 'VGM']].map(([k, l]) => bkField(l, fmt(v.cutoffs?.[k], true))))}</div>}
+            </Flex>
+          </Col>
+        </Row>
       </BkBlock>
       <BkBlock split title={exp ? 'Inland pickup information' : 'Inland delivery information'}>
         <Row gutter={[TOKEN.marginXS, TOKEN.marginXS]}>
