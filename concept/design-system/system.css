@@ -61,7 +61,7 @@
   --bg:var(--ds-bg); --card:var(--ds-surface); --gray-1:var(--ds-gray-1);
   --split:var(--ds-split); --primary:var(--ds-primary); --primary-7:var(--ds-primary-active);
   --primary-bg:var(--ds-primary-bg); --link:var(--ds-link); --border:var(--ds-border);
-  --solid:var(--ds-solid); --solid-hover:#323656bf;
+  --solid:var(--ds-solid); --solid-hover:var(--ant-color-bg-solid-hover); --solid-active:var(--ant-color-bg-solid-active);
 }
 
 /* Shared layout and custom surfaces follow the same foundations as Ant components. */
@@ -162,6 +162,11 @@ table, .ant-table-wrapper, .ant-table, .ant-table-container, .ant-table-content,
   border-color:var(--solid-hover);
   color:var(--ds-surface);
 }
+.ant-table-wrapper .ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):active {
+  background:var(--solid-active);
+  border-color:var(--solid-active);
+  color:var(--ds-surface);
+}
 .ant-table-wrapper .ant-btn:disabled {
   color:var(--ds-muted);
 }
@@ -184,8 +189,8 @@ table, .ant-table-wrapper, .ant-table, .ant-table-container, .ant-table-content,
 .list-controls .ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):active,
 .toolbar-actions .ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):active,
 .do-list-head .ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):active {
-  background:var(--ds-text);
-  border-color:var(--ds-text);
+  background:var(--solid-active);
+  border-color:var(--solid-active);
   color:var(--ds-surface);
 }
 

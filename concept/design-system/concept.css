@@ -758,3 +758,15 @@
 
 /* Quote shipment: Recent / Favorites lie right on the panel, no block (2026-12-18) */
 .app.concept .panel-body .ant-card.qn-recent:not(#_) { border: 0 !important; background: transparent; }
+
+/* view switches (2026-12-22, as in Figma): standard Segmented — gray track, white selected item, one color for text and icons */
+.app.concept :is(.solid-seg.ant-segmented, .task-scope-switch .ant-segmented):not(#_) {
+  background: var(--ds-border-secondary); padding: calc(var(--ds-space-xxs) / 2); border-radius: var(--ds-radius-lg);
+}
+.app.concept .task-scope-switch.card-flat:not(#_) { background: transparent; border: 0; }
+.app.concept :is(.solid-seg, .task-scope-switch) .ant-segmented-item:not(#_) { color: var(--ds-text); }
+.app.concept :is(.solid-seg, .task-scope-switch) :is(.ant-segmented-item-selected, .ant-segmented-thumb):not(#_) {
+  background: var(--ds-surface); color: var(--ds-text); box-shadow: var(--ant-box-shadow-tertiary) !important;
+}
+.app.concept :is(.solid-seg, .task-scope-switch) .do-tab-count:not(#_) { background: var(--ds-gray-1); color: var(--ds-text-tertiary); }
+.app.concept .solid-seg:has(.ant-segmented-thumb) .ant-segmented-item-selected:not(#_) { box-shadow: none !important; }
